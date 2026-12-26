@@ -133,6 +133,8 @@
 			{
 				mcGameLogo.gotoAndStop(language);
 			}
+			if(language != "EN" && language != "REST")
+				mcGameLogo.y += 50;
 		}
 	}
 }

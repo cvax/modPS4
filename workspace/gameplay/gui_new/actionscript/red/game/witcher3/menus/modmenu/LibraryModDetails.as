@@ -33,6 +33,7 @@ package red.game.witcher3.menus.modmenu
 	import red.game.witcher3.menus.common.TextAreaModuleCustomInput;
 	import red.game.witcher3.menus.modmenu.ModMenuTextAreaModule;
 	import red.game.witcher3.menus.common_menu.ModuleInputFeedback;
+	import red.game.witcher3.utils.CommonUtils;
 
 	import red.game.witcher3.controls.W3UILoader;
 
@@ -63,6 +64,7 @@ package red.game.witcher3.menus.modmenu
 		public var bEnabled								: 	Boolean;
 		public var index								: 	int;
 		public var m_modid								:	String;
+		public var lastUnsubscribedModid				:	String;
 		private var cachedData							:	Object;
 
 		protected function get menuName():String { return "ModMenu"; }
@@ -147,16 +149,15 @@ package red.game.witcher3.menus.modmenu
 
 		public function setVisible( value:Boolean)
 		{
+			GTweener.removeTweens(this);
 			if(value)
 			{
 				//alpha = 0;
 				visible = value;
-				GTweener.removeTweens(this);
 				GTweener.to(this, 1, { alpha:1 }, { ease:Exponential.easeOut } );
 			}
 			else
 			{
-				GTweener.removeTweens(this);
 				GTweener.to(this, 1, { alpha:0 }, { ease:Exponential.easeOut, onComplete: function(){ visible = value; } } );
 			}
 		}
@@ -222,6 +223,7 @@ package red.game.witcher3.menus.modmenu
 		protected function onUnsubscribeMod()
 		{
 			dispatchEvent( new GameEvent( GameEvent.CALL, "OnUnsubscribeInstalledMod", [index] ) );
+			lastUnsubscribedModid = m_modid;
 		}
 
 		protected function onMore()

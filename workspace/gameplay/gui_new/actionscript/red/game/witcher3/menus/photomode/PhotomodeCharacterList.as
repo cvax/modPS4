@@ -27,16 +27,16 @@ package red.game.witcher3.menus.photomode
 	import red.game.witcher3.utils.CommonUtils;
 	import flash.events.MouseEvent;
 	import scaleform.clik.controls.ScrollBar;
-	
+
 	public class PhotomodeCharacterList extends UIComponent
-	{			
+	{
 		public var tfSelectedItemText : TextField;
 		public var tfSelectedItemName : TextField;
 
-        public var mc_CharCatSelector : PhotomodeSelectorRenderer;
+       // public var mc_CharCatSelector : PhotomodeSelectorRenderer;
 
 		public var mcCharacterSlotList : SlotsListGrid;
-		private var currentSelectedEnity : String;		
+		private var currentSelectedEnity : String;
 
 		public var mc_topselection : MovieClip;
 		public var mc_botselection : MovieClip;
@@ -44,10 +44,10 @@ package red.game.witcher3.menus.photomode
 		public var mcGridMask : MovieClip;
 
 		private var _selectionIndex : int;
-		private var _listSelectionIndex : int;
+		private var _listSelectionIndex : int = 0;
 		private var _listCount : int;
 
-		public var onThisList : Boolean;
+		public var listActive : Boolean;
 
 		public function PhotomodeCharacterList() 
 		{
@@ -58,8 +58,8 @@ package red.game.witcher3.menus.photomode
 		{
 			super.configUI();
 
-			mc_CharCatSelector.setDropDownBackgroundVisible(false);
-			mc_CharCatSelector.visible = false;
+			// mc_CharCatSelector.setDropDownBackgroundVisible(false);
+			// mc_CharCatSelector.visible = false;
 
 			SetupCharacterSlots();
 
@@ -69,10 +69,10 @@ package red.game.witcher3.menus.photomode
 			tfSelectedItemText.text = "[[photomode_charlist_selectedchar]]";
 			updateSelectedText("[[photomode_charlist_selectedchar_none]]");
 
-			mcGridMask.visible = true;
-			mcCharacterSlotList.mask = mcGridMask;
+			mcGridMask.visible = false;
+			//mcCharacterSlotList.mask = mcGridMask;
 
-			selectTab(0);
+			selectTab(1);
 
 			this.removeEventListener(InputEvent.INPUT, handleInput);
 			stage.addEventListener(InputEvent.INPUT, handleInput, false, 0, true);
@@ -89,21 +89,17 @@ package red.game.witcher3.menus.photomode
 				mcCharacterSlotList.handleScrollBar = true;
 				mcCharacterSlotList.ignoreGridPosition = true;
 				mcCharacterSlotList.addEventListener( ListEvent.ITEM_CLICK, onListClick, false, 0, true );
-
-				_listSelectionIndex = 0;
-				
-				updateListSelectionUI();
 			}
 		}
 
 		public function updateListSelectionUI()
-		{		
+		{
 			var selectedItem:PhotomodeGridSlot = mcCharacterSlotList.getRendererAt(_listSelectionIndex) as PhotomodeGridSlot;
 
 			updateSelectedText(selectedItem.displayName);
 			currentSelectedEnity = selectedItem.entityName;
 
-			mcCharacterSlotList.focused = _listSelectionIndex;
+			mcCharacterSlotList.focused = 1;
 			mcCharacterSlotList.selectedIndex = _listSelectionIndex;
 			mcCharacterSlotList.findSelection();
 			mcCharacterSlotList.validateNow();
@@ -115,7 +111,7 @@ package red.game.witcher3.menus.photomode
 		}
 
 		protected function onListClick( event:ListEvent ):void
-		{				
+		{
 			var selectedItem:PhotomodeGridSlot = mcCharacterSlotList.getRendererAt(event.index) as PhotomodeGridSlot;
 			_listSelectionIndex = event.index;
 			
@@ -132,19 +128,20 @@ package red.game.witcher3.menus.photomode
 			else
 			{
 				dispatchEvent( new GameEvent( GameEvent.CALL, "OnSelectCharacterFromList",[currentSelectedEnity , selectedItem.iconPath, _listSelectionIndex] ) );	
-			}				
+			}
 		}
 
 		// created for calling from .ws scripts
 		public function fillCharacterFilter(obj : Object) : void
 		{
-			var sliderModel : PhotomodeSliderDataModel = new PhotomodeSliderDataModel();
-			var dataObj : Object = { data: obj[0] }; 
+		// 	var sliderModel : PhotomodeSliderDataModel = new PhotomodeSliderDataModel();
+		// 	var dataObj : Object = { data: obj[0] }; 
 
-			sliderModel.setDataModel.apply(sliderModel, obj[0].args);
-			dataObj["sliderData"] = sliderModel;
-				
-			mc_CharCatSelector.setData(dataObj);
+		// 	sliderModel.setDataModel.apply(sliderModel, obj[0].args);
+		// 	dataObj["sliderData"] = sliderModel;
+
+		// 	mc_CharCatSelector.setData(dataObj);
+		// 	updateListSelectionUI();
 		}
 
 		protected function updateCharacterList(itemsList:Array):void
@@ -152,9 +149,12 @@ package red.game.witcher3.menus.photomode
 			_listCount = itemsList.length;
 
 			for each (var curDataStub in itemsList)
-			{					
+			{
 				mcCharacterSlotList.updateItemData(curDataStub);
 			}
+
+			mcCharacterSlotList.calculateColumnsAndRows(itemsList.size);
+			updateListSelectionUI();
 		}
 
 		public function /*WS*/ setCurrentCharacter(index:int)
@@ -175,49 +175,57 @@ package red.game.witcher3.menus.photomode
 			if(event.handled)
 				return;
 
-			if(!onThisList)
+			if(!listActive)
 				return;
 			
-			if(!visible || (parent && !parent.visible) 
-			|| (parent && parent.parent && !parent.parent.visible)
-			|| (parent && parent.parent && parent.parent.parent && !parent.parent.parent.visible))
-				return;
+			// if(!visible || (parent && !parent.visible) 
+			// || (parent && parent.parent && !parent.parent.visible)
+			// || (parent && parent.parent && parent.parent.parent && !parent.parent.parent.visible))
+			// 	return;
 
 			if (keyDown)
-			{						
+			{
 				switch (details.code) 
 				{
 					case KeyCode.PAD_DIGIT_RIGHT:
-							rightKey();
+						rightKey();
+						event.handled = true;
 						break;
 					case KeyCode.RIGHT:
 						if (InputManager.getInstance().isGamepad())
 							break;
-							rightKey();
+						rightKey();
+						event.handled = true;
 						break;
 					case KeyCode.PAD_DIGIT_LEFT:
-							leftKey();
-							break;
+						leftKey();
+						event.handled = true;
+						break;
 					case KeyCode.LEFT:
 						if (InputManager.getInstance().isGamepad())
 							break;
-							leftKey();
+						leftKey();
+						event.handled = true;
 						break;
 					case KeyCode.PAD_DIGIT_UP:
-							upKey();
+						upKey();
+						event.handled = true;
 						break;
 					case KeyCode.UP:
 						if (InputManager.getInstance().isGamepad())
 							break;
-							upKey();
+						upKey();
+						event.handled = true;
 						break;
 					case KeyCode.PAD_DIGIT_DOWN:
-							downKey();
+						downKey();
+						event.handled = true;
 						break;
 					case KeyCode.DOWN:
 						if (InputManager.getInstance().isGamepad())
-							break;			
-							downKey();
+							break;
+						downKey();
+						event.handled = true;
 						break;
 					default:
 						break;
@@ -230,7 +238,7 @@ package red.game.witcher3.menus.photomode
 					case KeyCode.ENTER:
 						event.handled = true;
 						selectCurrent();
-						break;	
+						break;
 					default:
 						break;
 				}
@@ -240,9 +248,9 @@ package red.game.witcher3.menus.photomode
 					event.handled = true;
 					selectCurrent();
 				}
-			}		
-		}	
-		
+			}
+		}
+
 		public function selectCurrent()
 		{
 			var selectedItem:PhotomodeGridSlot = mcCharacterSlotList.getRendererAt(_listSelectionIndex) as PhotomodeGridSlot;
@@ -263,16 +271,17 @@ package red.game.witcher3.menus.photomode
 				mc_topselection.visible = false;
 				mc_botselection.visible = true;
 			}
+			updateListSelectionUI();
 		}
 
 		public function downKey()
 		{
 			if(_selectionIndex == 0)
-			{				
+			{
 				selectTab(1);
 			}
 			else if(_selectionIndex == 1)
-			{
+			{	
 				if(_listSelectionIndex < _listCount - 10)
 				{
 					_listSelectionIndex += 10;
@@ -288,27 +297,27 @@ package red.game.witcher3.menus.photomode
 				return;
 			}
 			else if(_selectionIndex == 1)
-			{					
+			{
 				if(_listSelectionIndex < 10)
 				{
-					selectTab(0);					
+				//	selectTab(0);
 				}
 				else
 				{
-					_listSelectionIndex -= 10;					
+					_listSelectionIndex -= 10;
 					updateListSelectionUI();
-				}			
+				}
 			}
 		}
 
 		public function leftKey()
 		{
-			if(_selectionIndex == 0)
-			{
-				mc_CharCatSelector.moveValueLeft(1);
-			}
+			// if(_selectionIndex == 0)
+			// {
+			// 	mc_CharCatSelector.moveValueLeft(1);
+			// }
 
-			else if(_selectionIndex == 1)
+			if(_selectionIndex == 1)
 			{
 				if(_listSelectionIndex > 0)
 				{
@@ -320,17 +329,17 @@ package red.game.witcher3.menus.photomode
 				}
 
 				updateListSelectionUI();
-			}	
+			}
 		}
 
 		public function rightKey()
 		{
-			if(_selectionIndex == 0)
-			{
-				mc_CharCatSelector.moveValueRight(1);
-			}
+			// if(_selectionIndex == 0)
+			// {
+			// 	mc_CharCatSelector.moveValueRight(1);
+			// }
 
-			else if(_selectionIndex == 1)
+			if(_selectionIndex == 1)
 			{
 				if(_listSelectionIndex < _listCount - 1)
 				{

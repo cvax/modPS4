@@ -36,13 +36,13 @@ package red.game.witcher3.menus.photomode
 
 		private var _disabled : Boolean = false;
 		
-		public function PhotomodeColorSliderRenderer() 
+		public function PhotomodeColorSliderRenderer()
 		{
             super();
 			preventAutosizing = true;
         }
-		
-        public override function set selected(value:Boolean):void 
+
+        public override function set selected(value:Boolean):void
 		{
             super.selected = value;
 			
@@ -60,9 +60,9 @@ package red.game.witcher3.menus.photomode
 				gotoAndStop("unfocused");
 			}
         }
-		
-        public override function set enabled(value:Boolean):void 
-		{				
+
+        public override function set enabled(value:Boolean):void
+		{
             super.enabled = value;
 			
 			m_slider.enabled = value;
@@ -80,13 +80,13 @@ package red.game.witcher3.menus.photomode
 			_disabled = value;
 			selected = selected;
 		}
-		
+
 		public override function setListData(listData:ListData):void 
 		{
 			index = listData.index;
 			selected = listData.selected;
         }
-        
+
         public override function setData(data:Object):void 
 		{	
 			if (data != null)
@@ -106,17 +106,17 @@ package red.game.witcher3.menus.photomode
 			//#LT Removing this sameness check, because it does not work well with loading data from WS
 			/*if (_currentDataModel == dataModel)
 				return;*/
-				
+
 			_currentDataModel = dataModel;
-			
+
 			if (dataModel.stringValues.length > 0)
-			{				
+			{
 				m_txtLabel.text = dataModel.label;
 				//m_slider.minimum = 0;
 				//m_slider.maximum = dataModel.stringValues.length - 1;
 				//m_slider.snapping = true;
 				//m_slider.snapInterval = 1.0;
-				
+
 				m_txtValue.text = dataModel.stringValues[dataModel.currentValue];
 				//m_slider.value = dataModel.currentValue;
 			}
@@ -127,9 +127,9 @@ package red.game.witcher3.menus.photomode
 				//m_slider.maximum = dataModel.maxValue;
 				//m_slider.snapping = dataModel.slideStep > 0.0 ? true : false;
 				//m_slider.snapInterval = dataModel.slideStep;
-				
+
 				_valuePrecision = getCorrectPrecision( dataModel.slideStep );
-				
+
 				m_txtValue.text = dataModel.currentValue.toFixed( _valuePrecision ).toString();
 				//m_slider.value = dataModel.currentValue;
 			}
@@ -145,7 +145,7 @@ package red.game.witcher3.menus.photomode
 			{
 				_callbackFunctionName = "";
 			}
-		
+
 			if(data.data.hasOwnProperty("disabled"))
 			{
 				setDisabled(true);
@@ -155,10 +155,10 @@ package red.game.witcher3.menus.photomode
 				setDisabled(false);
 			}
         }
-       
+
         override protected function configUI():void 
 		{
-			super.configUI();	
+			super.configUI();
 			
 			m_slider.addEventListener(SliderEvent.VALUE_CHANGE, onValueChange);
 			m_slider.addEventListener(FocusEvent.FOCUS_IN, onSliderFocusChange);
@@ -203,8 +203,7 @@ package red.game.witcher3.menus.photomode
 		{
 			m_slider.removeEventListener(SliderEvent.VALUE_CHANGE, onValueChange);
 		}
-	
-		
+
 		public override function handleInput(event:InputEvent):void 
 		{
 			var details:InputDetails = event.details;
@@ -216,10 +215,10 @@ package red.game.witcher3.menus.photomode
 			if (!selected || _disabled)
 				return;
 
-			if(!visible || (parent && !parent.visible) 
-			|| (parent && parent.parent && !parent.parent.visible)
-			|| (parent && parent.parent && parent.parent.parent && !parent.parent.parent.visible))
-				return;
+			// if(!visible || (parent && !parent.visible) 
+			// || (parent && parent.parent && !parent.parent.visible)
+			// || (parent && parent.parent && parent.parent.parent && !parent.parent.parent.visible))
+			// 	return;
 
 			switch (details.code) 
 			{
@@ -246,39 +245,37 @@ package red.game.witcher3.menus.photomode
 
 			m_slider.focused = 0;
 		}
-		
+
 		public override function onUpdateParam( param : Object):void 
 		{
 			var id : uint = param.id;
 			var value : Number = param.value;
-			
+
 			if ( id != _currentDataModel.id )
 				return;
-				
+
 			//m_slider.value = value;
 		}
-		
+
 		private function getCorrectPrecision( value : Number ) : int 
 		{
 			const maxPrecision : uint = 5;
 			var valueStr : String = value.toFixed( maxPrecision ).toString();
 			var precision : uint = maxPrecision;
-			
+
 			for ( var i : uint = 0; i < maxPrecision; i++ )
-			{	
+			{
 				var charIdx = valueStr.length - i;
-				
-				//trace( "charIdx: " + charIdx.toString() + ", char: " + valueStr.charAt( valueStr.length - i - 1 ).toString() );
-				
+
 				if ( ( charIdx >= 0 ) && ( valueStr.charAt( valueStr.length - i - 1 ) == "0" ) )
 				{
 					precision--;
 					continue;
 				}
-				
+
 				return precision;
 			}
-			
+
 			return precision;
 		}
 

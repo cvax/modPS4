@@ -20,7 +20,12 @@ You will need the [REDkit](https://www.thewitcher.com/us/en/redkit) to completel
 6. In REDkit Asset Manager, find the `.redswf`, `right click > Import > Flash SWF`, select the `.swf` file you just published from Adobe Animate
 7. In REDkit main window, `Publish > Save and publish mod project > Next > Start cooking`
 
-# Changelog
+## Changelog
+
+v2.90
+- Added: Witcher 3 v5.02 support
+- Improved: Ships loose scripts instead of `precompiled.rsblob`
+
 v2.81
 - Improved: Script Merger compatibility
 

@@ -202,8 +202,12 @@ package red.game.witcher3.menus.character_menu
 			}
 			for(i = m_spawnedSkills.length - 1; i >= 0; i--)
 			{
-				m_spawnedSkills[i].onDie();
-				removeChild(m_spawnedSkills[i]);
+				var skill:SlotSkillGrid = m_spawnedSkills[i];
+				skill.removeEventListener(MouseEvent.MOUSE_DOWN, onRendererClicked, true);
+				skill.removeEventListener(GestureEventEx.GESTURE_TAP, onRendererTapped);
+				skill.onDie();
+				skill.cleanup();
+				removeChild(skill);
 			}
 			m_dependencyLines.length = 0;
 			m_spawnedSkills.length = 0;
@@ -456,7 +460,7 @@ package red.game.witcher3.menus.character_menu
 				socket.y = (REF_SOCKET_HEIGHT + m_gapY) * gridY / GRID_Y_DIVIDE;
 
 				socket.data = data;
-				socket.addEventListener(MouseEvent.CLICK, onRendererClicked);
+				socket.addEventListener(MouseEvent.MOUSE_DOWN, onRendererClicked, true, 100000, true);
 				socket.addEventListener(GestureEventEx.GESTURE_TAP, onRendererTapped, false, 0, true );
 				m_spawnedSkills.push(socket);
 
@@ -562,7 +566,7 @@ package red.game.witcher3.menus.character_menu
 			var tapTwiceEvent : Event = null;
 
 			trace( "CharacterSkillsGridModule::onRendererTapped : ", currentTapped, currentSelected );
-			if ( currentSelected != null && currentTapped == currentSelected )
+			if ( currentSelected != null )
 			{
 				tapTwiceEvent = new Event( EVENT_SELECTED_SKILL_TAPPED );
 				dispatchEvent( tapTwiceEvent );
@@ -574,6 +578,7 @@ package red.game.witcher3.menus.character_menu
 				setSelectedRenderer( currentTapped );
 				dispatchItemClickEvent( currentTapped );
 				focused = 1;
+				stage.focus = this;
 			}
 		}
 
@@ -586,7 +591,7 @@ package red.game.witcher3.menus.character_menu
 				setSelectedRenderer(socket);
 				dispatchItemClickEvent(socket);
 				focused = 1;
-
+				stage.focus = this;
 			}
 		}
 

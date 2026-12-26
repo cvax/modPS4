@@ -25,6 +25,7 @@
 	import scaleform.clik.events.InputEvent;
 	import scaleform.clik.managers.InputDelegate;
 	import scaleform.clik.ui.InputDetails;
+	import red.game.witcher3.utils.CommonUtils;
 
 	/**
 	 * @author Yaroslav Getsevich
@@ -594,6 +595,7 @@
 				return true;
 			}
 			var keycode:Number = details.code;
+
 			switch (keycode)
 			{
 				case KeyCode.PAD_A_CROSS:
@@ -619,6 +621,7 @@
 				case KeyCode.PAD_RIGHT_STICK_LEFT:
 				case KeyCode.PAD_RIGHT_STICK_RIGHT:
 				case KeyCode.PAD_RIGHT_STICK_DOWN:
+				case KeyCode.PAD_PS4_OPTIONS:
 				case KeyCode.PAD_RIGHT_STICK_UP:
 					return true;
 			}

@@ -63,6 +63,8 @@
 		
 		public var popupInstance:TutorialPopup;
 		public var tutorialOverlay:TutorialOverlay;
+
+		protected var wideScreenXPushPopup : Number = 0;
 		
 		public function TutorialPopupMenu()
 		{
@@ -284,12 +286,14 @@
 			_popupContainer.y = targetPosY;
 			_popupContainer.alpha = 0;
 			
-			targetPosX += popupInstance.getPositionShiftX();
+			targetPosX += wideScreenXPushPopup + popupInstance.getPositionShiftX();
 			
 			// ???
 			//_popupContainer.rotationX = ANIM_OFFSET_ROT_X;
 			//_popupContainer.rotationY = ANIM_OFFSET_ROT_Y;
 			//_popupContainer.scaleX = _popupContainer.scaleY = ANIM_INIT_SCALE;
+
+			trace("JIFIX SOME INFO", targetPosX, popupInstance.x);
 			
 			GTweener.removeTweens(_popupContainer);
 			GTweener.to(_popupContainer, ANIM_DURATION, { x:targetPosX, y:targetPosY, rotationY:0, rotationX:0, alpha:1, scaleX:1, scaleY:1 }, { ease:Exponential.easeOut } );
@@ -357,6 +361,17 @@
 				tutorialOverlay.proccedInput(event);
 			}
 		}
-		
+
+		public function UpdateAspectRatio( screenWidth : int, screenHeight : int ):void
+		{
+			var ratio : Number = screenWidth / screenHeight;
+			var ONE_UNIT : Number = 120;
+
+			if(ratio > 16/9)
+			{
+				wideScreenXPushPopup = -(ratio - 16/9) * 9 * ONE_UNIT / 2;
+				trace("JIFIX TESTING", wideScreenXPushPopup);
+			}
+		}
 	}
 }

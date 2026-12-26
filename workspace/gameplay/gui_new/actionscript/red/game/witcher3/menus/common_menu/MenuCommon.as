@@ -314,6 +314,12 @@
 			}
 		}
 
+		public function onMeditationStarted():void
+		{
+			mcInpuFeedback.visible = false;
+			hiddenItems.push(mcInpuFeedback);
+		}
+
 		override public function SetInitialPanelXOffset( value : int )
 		{
 			return;

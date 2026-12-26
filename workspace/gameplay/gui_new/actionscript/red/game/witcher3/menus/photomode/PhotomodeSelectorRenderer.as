@@ -22,22 +22,22 @@ package red.game.witcher3.menus.photomode
 	import flash.utils.setTimeout;
 	
 	public class PhotomodeSelectorRenderer extends PhotomodeRenderer
-	{	
+	{
 		public var m_txtValue : TextField;
 		public var m_txtLabel : TextField;
-		
+
         public var m_btnLeft : MovieClip;
         public var m_btnRight : MovieClip;
 
 		public var mcDropDownBG : MovieClip;
-		
+
 		private var _currentDataModel : PhotomodeSliderDataModel;
 
 		private var _callbackFunctionName : String;
 		private var _callbackDelay : Number;
 
 		private var _disabled : Boolean = false;
-		
+
 		public function PhotomodeSelectorRenderer() 
 		{
             super();
@@ -46,7 +46,7 @@ package red.game.witcher3.menus.photomode
 
         override protected function configUI():void 
 		{
-			super.configUI();	
+			super.configUI();
 			
 			this.removeEventListener(InputEvent.INPUT, handleInput);
 			stage.addEventListener(InputEvent.INPUT, handleInput, false, 0, true);
@@ -84,7 +84,7 @@ package red.game.witcher3.menus.photomode
 				gotoAndStop("unfocused");
 			}
 		}
-		
+
         public override function set selected(value:Boolean):void 
 		{
             super.selected = value;
@@ -96,7 +96,7 @@ package red.game.witcher3.menus.photomode
 				onSelected();
 			}
         }
-		
+
         public override function set enabled(value:Boolean):void 
 		{				
             super.enabled = value;
@@ -119,13 +119,13 @@ package red.game.witcher3.menus.photomode
 			mouseEnabled = !_disabled;
             mouseChildren = !_disabled;
 		}
-		
+
 		public override function setListData(listData:ListData):void 
 		{
 			index = listData.index;
 			selected = listData.selected;
         }
-        
+
         public override function setData(data:Object):void 
 		{	
 			if (data != null)
@@ -139,17 +139,36 @@ package red.game.witcher3.menus.photomode
 
 			if (dataModel == null)
 				return;
-			
+
 			//#LT Removing this sameness check, because it does not work well with loading data from WS
 			/*if (_currentDataModel == dataModel)
 				return;*/
-				
+
 			_currentDataModel = dataModel;
 			
 			if (dataModel.stringValues.length > 0)
-			{				
-				m_txtLabel.text = dataModel.label;				
+			{
+				m_txtLabel.text = dataModel.label;
+
+				if(m_txtLabel.numLines > 1)
+				{
+					m_txtLabel.y = 2.2;
+				}
+				else
+				{
+					m_txtLabel.y = 13.2;
+				}
+				
 				m_txtValue.text = dataModel.stringValues[dataModel.currentValue];
+				
+				if(m_txtValue.numLines > 1)
+				{
+					m_txtValue.y = 2.2;
+				}
+				else
+				{
+					m_txtValue.y = 13.2;
+				}
 			}
 
 			if(data.data.hasOwnProperty("callback"))
@@ -180,8 +199,17 @@ package red.game.witcher3.menus.photomode
 		private function onValueChange(value : int)
 		{
 			m_txtValue.text = _currentDataModel.stringValues[value];
+
+			if(m_txtValue.numLines > 1)
+			{
+				m_txtValue.y = 2.2;
+			}
+			else
+			{
+				m_txtValue.y = 13.2;
+			}
 			_currentDataModel.currentValue = value;
-			
+
 			if(allowValueChangeEvents)
 				dispatchEvent( new GameEvent( GameEvent.CALL, "OnParameterChanged", [ _currentDataModel.id, Number(value) ] ) );	
 
@@ -198,7 +226,8 @@ package red.game.witcher3.menus.photomode
 
 		public override function onDestroy():void
 		{
-			stage.removeEventListener(InputEvent.INPUT, handleInput);
+			if(stage)
+				stage.removeEventListener(InputEvent.INPUT, handleInput);
 		}
 
 		private function canGoLeft():Boolean
@@ -287,10 +316,11 @@ package red.game.witcher3.menus.photomode
 			if (!selected)
 				return;
 
-			if(!visible || (parent && !parent.visible) 
-			|| (parent && parent.parent && !parent.parent.visible)
-			|| (parent && parent.parent && parent.parent.parent && !parent.parent.parent.visible))
-				return;
+			// //Dont check visiblity wthey want set while hiden
+			// if(!visible || (parent && !parent.visible) 
+			// || (parent && parent.parent && !parent.parent.visible)
+			// || (parent && parent.parent && parent.parent.parent && !parent.parent.parent.visible))
+			// 	return;
 
 			switch (details.code) 
 			{
@@ -318,7 +348,7 @@ package red.game.witcher3.menus.photomode
 				break;
 			}
 		}
-		
+
 		public override function onUpdateParam( param : Object):void 
 		{
 			var id : uint = param.id;
@@ -326,7 +356,7 @@ package red.game.witcher3.menus.photomode
 			
 			if ( id != _currentDataModel.id )
 				return;
-				
+
             onValueChange(value);
 		}
 

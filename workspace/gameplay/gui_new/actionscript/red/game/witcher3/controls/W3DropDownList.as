@@ -981,7 +981,7 @@
 			if ( mcMask )
 			{
 				mcMask.width = listWidth;
-				mcMask.height = listHeight;
+				mcMask.height = listHeight + 10; //add some padding to ensure content stay inside the mask
 			}
 		}
 

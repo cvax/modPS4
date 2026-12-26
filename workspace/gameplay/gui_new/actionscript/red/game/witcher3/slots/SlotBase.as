@@ -119,6 +119,8 @@
 		
 		protected var _showCollapsedTooltipIcon:Boolean;
 		protected var _mcCollapsedTooltipIcon:MovieClip;
+
+		protected var hasMouseTooltip:Boolean = false;
 		
 		public var awaitingCompleteValidation:Boolean = false;
 		
@@ -259,6 +261,11 @@
 		{
 			return !InputManager.getInstance().isMouse();
 		}
+
+		protected function selectingTooltipShowCheckMouse():Boolean
+		{
+			return hasMouseTooltip;
+		}
 		
 		public var _unprocessedNewFlagRemoval:Boolean = false;
 		protected function clearNewFlag():void
@@ -342,6 +349,10 @@
 			if (selected && selectingTooltipShowCheck() )
 			{
 				fireTooltipShowEvent();
+			}
+			else if (selectingTooltipShowCheckMouse() )
+			{
+				fireTooltipShowEvent(true);
 			}
 			
 			invalidateData();
@@ -860,6 +871,9 @@
 				
 				dispatchEvent(displayEvent);
 				_tooltipRequested = true;
+
+				if(isMouseTooltip)
+					hasMouseTooltip = true;
 				
 				clearNewFlag();
 			}
@@ -873,6 +887,9 @@
 				var hideEvent:GridEvent = new GridEvent(GridEvent.HIDE_TOOLTIP, true, false, index, -1, -1, null, _data as Object);
 				dispatchEvent(hideEvent);
 				_tooltipRequested = false;
+
+				if(isMouseTooltip)
+					hasMouseTooltip = false;
 			}
 		}
 
@@ -1346,5 +1363,10 @@
 		// For copatibility with ListItemRenderer
 		public function setListData(listData:ListData):void { }
         public function setData(value:Object):void { data = value;  }
+
+		public function hasVisibleSelection():Boolean
+		{
+			return getTargetIndicator() == mcStateSelectedActive && mcStateSelectedActive.visible && mcStateSelectedActive.alpha > 0;
+		}
 	}
 }

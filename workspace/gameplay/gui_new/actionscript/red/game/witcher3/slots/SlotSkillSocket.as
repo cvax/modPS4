@@ -10,8 +10,10 @@ package red.game.witcher3.slots
 	import red.game.witcher3.interfaces.IDragTarget;
 	import red.game.witcher3.interfaces.IDropTarget;
 	import red.game.witcher3.managers.InputManager;
+	import red.game.witcher3.managers.ContextInfoManager;
 	import red.game.witcher3.menus.character_menu.SkillSocketsGroup;
 	import red.game.witcher3.menus.character_menu.MenuCharacterDupe;
+	import red.game.witcher3.menus.character_menu.ModuleSkillsSocketsDupe;
 	import scaleform.clik.events.InputEvent;
 
 	import red.game.witcher3.utils.CommonUtils;
@@ -156,12 +158,15 @@ package red.game.witcher3.slots
 		
 		override protected function fireTooltipShowEvent(isMouseTooltip:Boolean = false):void
 		{
-			//trace("TP *** [SlotSkillSocket][", this, "] fireTooltipShowEvent ", activeSelectionEnabled, _data);
+			//trace("TP *** [SlotSkillSocket][", this, "] fireTooltipShowEvent ", activeSelectionEnabled, _data);	
 			
 			if (!(activeSelectionEnabled || InputManager.getInstance().isMouse()) && isParentEnabled())
 			{
 				return;
 			}
+
+			if(!hasVisibleSelection() && !_over && InputManager.getInstance().isMouse())
+				return;
 			
 			if (_data)
 			{
@@ -175,6 +180,13 @@ package red.game.witcher3.slots
 				if (_data.skillPath != NULL_SKILL) // Skill tooltip
 				{
 					displayEvent.tooltipDataSource = "OnGetSlotSkillTooltipData";
+					if(fastReplace)
+					{
+						ContextInfoManager.getInstanse().EnableFastReplaceOnce(true);
+						displayEvent.tooltipCustomArgs = [ _data.id, requestLevel, true ];
+					}
+					else
+						displayEvent.tooltipCustomArgs = [ _data.id, requestLevel ];
 				}
 				else if (_data.unlocked) // Empty tooltip
 				{
@@ -194,6 +206,11 @@ package red.game.witcher3.slots
 				
 				_tooltipRequested = true;
 				dispatchEvent(displayEvent);
+
+				setupScrollTooltipButton(true);
+
+				if(isMouseTooltip)
+					hasMouseTooltip = true;
 			}
 		}
 		
@@ -207,7 +224,20 @@ package red.game.witcher3.slots
 				
 				dispatchEvent(hideEvent);
 				_tooltipRequested = false;
+
+				setupScrollTooltipButton(false);
+
+				if(isMouseTooltip)
+					hasMouseTooltip = false;
 			}
+		}
+
+		override protected function setupScrollTooltipButton(enable : Boolean):void
+		{
+			if (_data && _data.skillPath == NULL_SKILL)
+				enable = false;
+
+			super.setupScrollTooltipButton(enable);
 		}
 		
 		override protected function handleMouseDoubleClick(event:MouseEvent):void
@@ -380,6 +410,21 @@ package red.game.witcher3.slots
 		protected function isSkillEquipped():Boolean
 		{
 			return _data && _data.skillPath && _data.skillPath != NULL_SKILL;
+		}
+
+		override protected function pendedTooltipHide(event:Event):void
+		{
+			//trace("GFX [SlotBase][", this, "] TP pendedTooltipHide ", selectable, "]--");
+			removeEventListener(Event.ENTER_FRAME, pendedTooltipHide);
+			if ((selectable && !selected) || !(parent.parent as ModuleSkillsSocketsDupe).focused)
+			{
+				fireTooltipHideEvent(false);
+			}
+		}
+
+		public function markTooltipRequested(value:Boolean):void
+		{
+			_tooltipRequested = value;
 		}
 		
 		/*

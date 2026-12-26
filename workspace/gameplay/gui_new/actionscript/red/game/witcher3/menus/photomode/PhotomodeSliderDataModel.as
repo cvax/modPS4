@@ -9,15 +9,15 @@ package red.game.witcher3.menus.photomode
 		public var slideStep : Number;
 		public var stringValues : Vector.<String>;
 		public var currentValue : Number;
-		
+
 		public function PhotomodeSliderDataModel(... args)
 		{
 			setDataModel.apply(this, args);
 		}
-		
+
 		public function setDataModel(... args):void 
 		{
-			
+
 			if (args.length == 0)
 			{
 				this.id = 0;
@@ -71,7 +71,7 @@ package red.game.witcher3.menus.photomode
 			{
 				var str : String = "wrong arguments: count " + args.length + "types " + typeof(args[0]) + ", " + typeof(args[1]) + ", " + typeof(args[2]);
 				throw new ArgumentError(str);
-			}		
+			}
 		}
 	}
 }

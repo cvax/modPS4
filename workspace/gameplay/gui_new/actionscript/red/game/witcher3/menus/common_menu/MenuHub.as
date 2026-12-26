@@ -1696,7 +1696,8 @@ package red.game.witcher3.menus.common_menu
 			
 			if (_showOpenButton && getNumEnabledTabs() > 0)
 			{
-				refInputFeedback.appendButton(IFB_ACTIVATE, NavigationCode.GAMEPAD_A, KeyCode.E, "[[panel_button_common_open_menu]]", false);
+				//Commenting as we don't have Common menu as a standalone menu anymore
+				//refInputFeedback.appendButton(IFB_ACTIVATE, NavigationCode.GAMEPAD_A, KeyCode.E, "[[panel_button_common_open_menu]]", false);
 			}
 			if (_showNavigateButton && getNumEnabledTabs() > 1)
 			{

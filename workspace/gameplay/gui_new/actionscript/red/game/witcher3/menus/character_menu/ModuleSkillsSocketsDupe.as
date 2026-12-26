@@ -133,6 +133,7 @@ package red.game.witcher3.menus.character_menu
 		private var _additionalSkillsMode:Boolean;
 		
 		private var _mutationMode:Boolean;
+		private var _mutationModeEverSet:Boolean = false;
 		
 		public var mcSlotsMutation:MovieClip;
 		public var mcSlotsNormal:MovieClip;
@@ -209,8 +210,9 @@ package red.game.witcher3.menus.character_menu
 		private var _currentContainer:MovieClip;
 		private function updateActiveSockets():void
 		{
-			var currentContainer:MovieClip = mcSlotsNormal.visible ? mcSlotsNormal : mcSlotsMutation;
-			repositionMutagenBonuses( mcSlotsNormal.visible );
+			var currentContainer:MovieClip = _mutationMode ? mcSlotsMutation : mcSlotsNormal;
+			
+			repositionMutagenBonuses( !_mutationMode );
 			// trace("GFX updateActiveSockets ", currentContainer, mcSlotsNormal, mcSlotsMutation);
 			
 			if (_currentContainer != currentContainer)
@@ -397,6 +399,7 @@ package red.game.witcher3.menus.character_menu
 		override public function set focused(value:Number):void
 		{
 			super.focused = value;
+			stage.focus = this;
 			UpdateSelectedItemInputFeedback();
 			updateActiveSelectionEnabled();
 		}
@@ -417,6 +420,11 @@ package red.game.witcher3.menus.character_menu
 		public function get mutationMode():Boolean { return _mutationMode; }
 		public function set mutationMode(value:Boolean):void
 		{
+			//#LT we don't support changing mutation mode on the fly, it will get unlocked in a quest with the menu closed, and never get locked again
+			if(_mutationModeEverSet)
+				return;
+
+			_mutationModeEverSet = true;
 			_mutationMode = value;
 			
 			if (_mutationMode)
@@ -479,6 +487,13 @@ package red.game.witcher3.menus.character_menu
 		protected function updateActiveSelectionEnabled():void
 		{
 			var currentSlot:SlotBase;
+
+			var foc : Number = focused;
+
+			if(stage.focus != this && stage.focus != null && stage.focus.parent != this)
+			{
+				foc = 0;
+			}
 			
 			for (var i:int = 0; i < socketsList.getRenderersCount(); ++i)
 			{
@@ -486,7 +501,13 @@ package red.game.witcher3.menus.character_menu
 				
 				if (currentSlot)
 				{
-					currentSlot.activeSelectionEnabled = focused != 0;
+					currentSlot.activeSelectionEnabled = foc != 0;
+
+					var currentSocket:SlotSkillSocket = currentSlot as SlotSkillSocket;
+					if(currentSocket && foc == 0)
+					{
+						currentSocket.markTooltipRequested(false);
+					}
 				}
 			}
 		}

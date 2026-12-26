@@ -19,10 +19,14 @@ package red.game.witcher3.slots
 	import red.game.witcher3.interfaces.IDragTarget;
 	import red.game.witcher3.interfaces.IInventorySlot;
 	import red.game.witcher3.managers.InputManager;
+	import red.game.witcher3.managers.ContextInfoManager;
+	import red.game.witcher3.managers.InputFeedbackManager;
 	
 	import scaleform.clik.constants.InputValue;
 	import scaleform.clik.events.InputEvent;
 	import scaleform.gfx.MouseEventEx;
+	import scaleform.clik.constants.NavigationCode;
+
 
 	import red.game.witcher3.utils.CommonUtils;
 	
@@ -47,6 +51,12 @@ package red.game.witcher3.slots
 		private var _isUnlockedAnimPlayed:Boolean;
 
 		private var _mouseRMBdownStatus:Boolean = false;
+
+		protected var requestLevel : int;
+		protected var fastReplace : Boolean = false;
+
+		protected var m_btn_scroll_tooltip_gpad : int = -1;
+		protected var m_btn_scroll_tooltip_kb : int = -1;
 
 		private static const HOLD_TIME : Number = 1;
 		
@@ -83,6 +93,7 @@ package red.game.witcher3.slots
 				hitArea.addEventListener(MouseEvent.MOUSE_DOWN, handleMouseDownGrid, false, 0, true);
 				hitArea.addEventListener(MouseEvent.MOUSE_UP, handleMouseUp, false, 0, true);
 				hitArea.addEventListener(MouseEvent.MOUSE_OUT, handleMouseOutGrid, false, 0, true);
+				hitArea.addEventListener(MouseEvent.MOUSE_WHEEL, handleMouseWheel, false, 0, true);
 			}
 		}
 		
@@ -135,11 +146,14 @@ package red.game.witcher3.slots
 				mcSkillPoints.setCount(_data.level, _data.maxLevel);
 				mcSkillPoints.setColor(_data.color);
 				mcSkillPoints.visible = true;
+				requestLevel = data.level;
 			}
 			else
 			{
 				mcSkillPoints.visible = false;
+				requestLevel = 1;
 			}
+
 			applyAvailability();
 
 			if(mcColorBackground) mcColorBackground.visible = false;
@@ -235,7 +249,7 @@ package red.game.witcher3.slots
 		{
 			if(_mouseRMBdownStatus)
 				stopPurchaseAnimation();
-		}
+		}		
 		
 		protected function applyAvailability():void
 		{
@@ -328,9 +342,23 @@ package red.game.witcher3.slots
 				displayEvent.tooltipDataSource = "OnGetGridSkillTooltipData";
 				displayEvent.isMouseTooltip = isMouseTooltip;
 				displayEvent.anchorRect = getGlobalSlotRect();
+				if(fastReplace) 
+				{
+					ContextInfoManager.getInstanse().EnableFastReplaceOnce(true);
+					displayEvent.tooltipCustomArgs = [ _data.id, requestLevel, true ];
+				}
+				else
+					displayEvent.tooltipCustomArgs = [ _data.id, requestLevel ];
 				
 				_tooltipRequested = true;
 				dispatchEvent(displayEvent);
+
+				setupScrollTooltipButton(true);
+
+				if(isMouseTooltip)
+					hasMouseTooltip = true;
+
+				fastReplace = false;
 			}
 		}
 		
@@ -344,6 +372,29 @@ package red.game.witcher3.slots
 				
 				dispatchEvent(hideEvent);
 				_tooltipRequested = false;
+
+				if(isMouseTooltip)
+					hasMouseTooltip = false;
+
+				setupScrollTooltipButton(false);
+			}
+		}
+
+		protected function setupScrollTooltipButton(enable : Boolean):void
+		{
+			if(enable && m_btn_scroll_tooltip_gpad == -1 /*&& m_btn_scroll_tooltip_kb == -1*/)
+			{
+				m_btn_scroll_tooltip_gpad = InputFeedbackManager.appendButton(this, NavigationCode.GAMEPAD_R3, KeyCode.MOUSE_SCROLL , "input_hint_skill_description_paging_scroll");
+				//m_btn_scroll_tooltip_kb = InputFeedbackManager.appendButton(this, "", KeyCode.MOUSE_SCROLL , "input_hint_skill_description_paging_scroll");
+				InputFeedbackManager.updateButtons(this);
+			}
+			if(!enable && m_btn_scroll_tooltip_gpad > 0 /*&& m_btn_scroll_tooltip_kb > 0*/)
+			{
+				InputFeedbackManager.removeButtonByLabel(this, "input_hint_skill_description_paging_scroll");
+				//InputFeedbackManager.removeButton(this, m_btn_scroll_tooltip_kb);
+				m_btn_scroll_tooltip_gpad = -1;
+				//m_btn_scroll_tooltip_kb = -1;
+				InputFeedbackManager.updateButtons(this);
 			}
 		}
 		
@@ -399,6 +450,37 @@ package red.game.witcher3.slots
 					event.handled = true;
 				}
 			}
+			else if (keyCode == KeyCode.PAD_RIGHT_THUMB && _tooltipRequested && event.details.value == InputValue.KEY_DOWN)
+			{
+				scrollSkillTooltip(1);
+			}
+		}
+
+		protected function handleMouseWheel(event:MouseEvent):void
+		{
+			if(!_tooltipRequested)
+				return;
+
+			else if (event.delta > 0)
+			{
+				scrollSkillTooltip(-1);
+			}
+			else if (event.delta < 0)
+			{
+				scrollSkillTooltip(1);
+			}
+		}
+
+		protected function scrollSkillTooltip(val : int)
+		{
+			requestLevel += val;
+			if(requestLevel < 1)
+				requestLevel = _data.maxLevel;
+			else if (requestLevel > _data.maxLevel)
+				requestLevel = 1;
+
+			fastReplace = true;
+			fireTooltipShowEvent();
 		}
 		
 		override public function executeAction(keyCode:Number, event:InputEvent):Boolean
@@ -425,6 +507,11 @@ package red.game.witcher3.slots
 			return false;
 		}
 		
+		override protected function registerEquipmentLabelBinding():void
+		{
+			// none
+		}
+
 		override protected function initDropTarget():void
 		{
 			// none

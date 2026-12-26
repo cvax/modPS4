@@ -22,7 +22,7 @@ package red.game.witcher3.menus.photomode
 	{	
 		public var allowValueChangeEvents : Boolean = true;
 
-		public function PhotomodeRenderer() 
+		public function PhotomodeRenderer()
 		{
             super();
 			preventAutosizing = true;
@@ -41,9 +41,15 @@ package red.game.witcher3.menus.photomode
         {
 
         }
+		
+		public function setHideInBackground(value : Boolean)
+		{
 
+		}        
+        
 		public function onUpdateParam( param:Object ):void
         {
+
         }
 
 		private function onMouseOnThis(event : MouseEvent)

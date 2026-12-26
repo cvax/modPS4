@@ -711,26 +711,26 @@ package red.game.witcher3.menus.worldmap
 			InputFeedbackManager.updateButtons(this);
 		}
 
-		public function enableUserPinPanel(value:Boolean, stagePositionForUserPin : Point = null) : void
+		public function enableUserPinPanel( showPinPanel : Boolean, stagePositionForUserPin : Point = null) : void
 		{
-			if ( !value && IsLayer(LAYER_HUB ) )
+			if ( !showPinPanel && IsLayer(LAYER_HUB ) )
 			{
 				mcHubMap.OnUserPinPanelClose();
 			}
 
-			if ( m_userPinPanelShown != value )
+			if ( m_userPinPanelShown != showPinPanel )
 			{
-				if ( value )
-				{
+				if ( showPinPanel )
+				{	
 					if ( !mcVisibleArea.hitTestPoint( stagePositionForUserPin.x, stagePositionForUserPin.y ) )
 					{
 						return;
 					}
-					
+
 					userPinPanel.btnClose.x = -userPinPanel.btnClose.getViewWidth() / 2;
 				}
 				
-				m_userPinPanelShown = value;
+				m_userPinPanelShown = showPinPanel;
 				
 				//m_blockNavigation = m_userPinPanelShown;
 				userPinPanel.visible = m_userPinPanelShown;
@@ -738,39 +738,45 @@ package red.game.witcher3.menus.worldmap
 				userPinPanel.focused = m_userPinPanelShown ? 1 : 0;
 				userPinPanelBackground.visible = m_userPinPanelShown;
 				
-				if ( value )
+				if ( showPinPanel )
 				{
-					var centerPosX, centerPosY : int;
-					var finalPosX, finalPosY : int;
+					var centerPosX : int = stagePositionForUserPin.x
+					var centerPosY : int = stagePositionForUserPin.y;
+					centerPosY = m_isUsingMouse ? centerPosY : centerPosY - 30; // move a bit up in case of non-mouse
 
-					centerPosX = stagePositionForUserPin.x;
-					centerPosY = stagePositionForUserPin.y;
-					
-					// restrict to mcVisibleArea
-					if ( centerPosX - userPinPanel.width / 2 < mcVisibleArea.x - mcVisibleArea.width / 2 )
+					// restrict centerPosX to mcVisibleAreaX
+					var mapLeft : Number = mcVisibleArea.x - mcVisibleArea.width * 0.5;
+					var mapRight : Number = mcVisibleArea.x + mcVisibleArea.width * 0.5;
+					var panelLeft : Number = centerPosX - userPinPanel.width * 0.5;
+					var panelRight : Number = centerPosX + userPinPanel.width * 0.5;
+
+					if ( panelLeft < mapLeft )
 					{
-						centerPosX = mcVisibleArea.x - mcVisibleArea.width / 2 + userPinPanel.width / 2;
+						centerPosX = mapLeft + userPinPanel.width * 0.5;
 					}
-					else if ( centerPosX + userPinPanel.width / 2 > mcVisibleArea.x + mcVisibleArea.width / 2 )
+					else if ( panelRight > mapRight )
 					{
-						centerPosX = mcVisibleArea.x + mcVisibleArea.width / 2 - userPinPanel.width / 2;
+						centerPosX = mapRight - userPinPanel.width * 0.5;
 					}
 
-					if ( m_isUsingMouse )
-					{
-						finalPosX = centerPosX;
-						finalPosY = centerPosY;
-					}
-					else
-					{
-						// move a bit up
-						finalPosX = centerPosX;
-						finalPosY = centerPosY - 30;
-					}
-					
-					userPinPanel.x = finalPosX;
-					userPinPanel.y = finalPosY;
+					// restrict centerPosY to mcVisibleAreaY
+					var mapTop : Number = mcVisibleArea.y - mcVisibleArea.height * 0.5;
+					var mapBot : Number = mcVisibleArea.y + mcVisibleArea.height * 0.5;
+					var panelTop : Number = centerPosY - userPinPanel.height * 0.5;
+					var panelBot : Number = centerPosY + userPinPanel.height * 0.5;
 
+					if ( panelTop < mapTop )
+					{
+						centerPosY = mapTop + userPinPanel.height * 0.5;
+					}
+					else if ( panelBot > mapBot )
+					{
+						centerPosY = mapBot - userPinPanel.height * 0.5;
+					}
+
+					//Set pos
+					userPinPanel.x = centerPosX;
+					userPinPanel.y = centerPosY;
 				}
 			}
 		}

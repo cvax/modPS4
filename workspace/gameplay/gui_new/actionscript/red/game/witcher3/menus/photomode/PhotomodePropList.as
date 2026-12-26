@@ -33,7 +33,7 @@ package red.game.witcher3.menus.photomode
 		public var tfSelectedItemName : TextField;	
 		public var tfSelectedItemText : TextField;	
 
-		public var mc_PropCatSelector : PhotomodeSelectorRenderer;
+		//public var mc_PropCatSelector : PhotomodeSelectorRenderer;
 
 		public var mcPropSlotList : SlotsListGrid;
 		private var currentSelectedEnity : String;
@@ -47,7 +47,7 @@ package red.game.witcher3.menus.photomode
 		private var _listSelectionIndex : int;
 		private var _listCount : int;
 
-		public var onThisList : Boolean;
+		public var listActive : Boolean;
 
 		public function PhotomodePropList() 
 		{
@@ -58,8 +58,8 @@ package red.game.witcher3.menus.photomode
 		{
 			super.configUI();
 
-			mc_PropCatSelector.setDropDownBackgroundVisible(false);
-			mc_PropCatSelector.visible = false;
+			// mc_PropCatSelector.setDropDownBackgroundVisible(false);
+			// mc_PropCatSelector.visible = false;
 
 			SetupPropsSlots();
 
@@ -69,10 +69,10 @@ package red.game.witcher3.menus.photomode
 			tfSelectedItemText.text = "[[photomode_proplist_selectedprop]]";
 			updateSelectedText("[[photomode_proplist_selectedprop_none]]");
 
-			mcGridMask.visible = true;
-			mcPropSlotList.mask = mcGridMask;
+			mcGridMask.visible = false;
+			//mcPropSlotList.mask = mcGridMask;
 
-			selectTab(0);
+			selectTab(1);
 
 			this.removeEventListener(InputEvent.INPUT, handleInput);
 			stage.addEventListener(InputEvent.INPUT, handleInput, false, 0, true);
@@ -91,8 +91,6 @@ package red.game.witcher3.menus.photomode
 				mcPropSlotList.addEventListener(ListEvent.ITEM_CLICK, onListClick, false, 0, true );
 	
 				_listSelectionIndex = 0;
-				
-				updateListSelectionUI();
 			}
 		}
 
@@ -103,7 +101,7 @@ package red.game.witcher3.menus.photomode
 			updateSelectedText(selectedItem.displayName);
 			currentSelectedEnity = selectedItem.entityName;
 
-			mcPropSlotList.focused = _listSelectionIndex;
+			mcPropSlotList.focused = 1;
 			mcPropSlotList.selectedIndex = _listSelectionIndex;
 			mcPropSlotList.findSelection();
 			mcPropSlotList.validateNow();
@@ -132,23 +130,24 @@ package red.game.witcher3.menus.photomode
 			else
 			{
 				dispatchEvent( new GameEvent( GameEvent.CALL, "OnSelectPropFromList",[currentSelectedEnity , selectedItem.iconPath, _listSelectionIndex] ) );	
-			}	
+			}
 		}
 
 		// created for calling from .ws scripts
 		public function fillPropFilter(obj : Object) : void
 		{
-			var sliderModel : PhotomodeSliderDataModel = new PhotomodeSliderDataModel();
-			var dataObj : Object = { data: obj[0] }; 
+			// var sliderModel : PhotomodeSliderDataModel = new PhotomodeSliderDataModel();
+			// var dataObj : Object = { data: obj[0] }; 
 
-			sliderModel.setDataModel.apply(sliderModel, obj[0].args);
-			dataObj["sliderData"] = sliderModel;
+			// sliderModel.setDataModel.apply(sliderModel, obj[0].args);
+			// dataObj["sliderData"] = sliderModel;
 						
-			mc_PropCatSelector.setData(dataObj);
+			// mc_PropCatSelector.setData(dataObj);
+			// updateListSelectionUI();
 		}
 		
 		protected function updatePropsList(itemsList:Array):void
-		{		
+		{	
 			_listCount = itemsList.length;
 		
 			for each (var curDataStub in itemsList)
@@ -157,6 +156,7 @@ package red.game.witcher3.menus.photomode
 			}
 
 			mcPropSlotList.calculateColumnsAndRows(itemsList.size);
+			updateListSelectionUI();
 		}
 
 		public function /*WS*/ setCurrentProp(index:int)
@@ -177,49 +177,57 @@ package red.game.witcher3.menus.photomode
 			if(event.handled)
 				return;
 
-			if(!onThisList)
-			return;
-
-			if(!visible || (parent && !parent.visible) 
-			|| (parent && parent.parent && !parent.parent.visible)
-			|| (parent && parent.parent && parent.parent.parent && !parent.parent.parent.visible))
+			if(!listActive)
 				return;
 
+			// if(!visible || (parent && !parent.visible) 
+			// || (parent && parent.parent && !parent.parent.visible)
+			// || (parent && parent.parent && parent.parent.parent && !parent.parent.parent.visible))
+			// 	return;
+
 			if (keyDown)
-			{						
+			{
 				switch (details.code) 
 				{
 				case KeyCode.PAD_DIGIT_RIGHT:
-						rightKey();
+					rightKey();
+					event.handled = true;
 					break;
 				case KeyCode.RIGHT:
 					if (InputManager.getInstance().isGamepad())
 						break;
-						rightKey();
+					rightKey();
+					event.handled = true;
 					break;
 				case KeyCode.PAD_DIGIT_LEFT:
-						leftKey();
-						break;
+					leftKey();
+					event.handled = true;
+					break;
 				case KeyCode.LEFT:
 					if (InputManager.getInstance().isGamepad())
 						break;
-						leftKey();
+					leftKey();
+					event.handled = true;
 					break;
 				case KeyCode.PAD_DIGIT_UP:
-						upKey();
+					upKey();
+					event.handled = true;
 					break;
 				case KeyCode.UP:
 					if (InputManager.getInstance().isGamepad())
 						break;
-						upKey();
+					upKey();
+					event.handled = true;
 					break;
 				case KeyCode.PAD_DIGIT_DOWN:
-						downKey();
+					downKey();
+					event.handled = true;
 					break;
 				case KeyCode.DOWN:
 					if (InputManager.getInstance().isGamepad())
-						break;			
-						downKey();
+						break;
+					downKey();
+					event.handled = true;
 					break;
 				default:
 					break;
@@ -232,9 +240,9 @@ package red.game.witcher3.menus.photomode
 				case KeyCode.ENTER:
 					event.handled = true;
 					selectCurrent();
-					break;	
+					break;
 				default:
-					break;	
+					break;
 				}
 
 				if(details.navEquivalent == NavigationCode.GAMEPAD_A)
@@ -242,7 +250,7 @@ package red.game.witcher3.menus.photomode
 					event.handled = true;
 					selectCurrent();
 				}
-			}		
+			}
 		}	
 		
 		public function selectCurrent()
@@ -265,12 +273,13 @@ package red.game.witcher3.menus.photomode
 				mc_topselection.visible = false;
 				mc_botselection.visible = true;
 			}
+			updateListSelectionUI();
 		}
 
 		public function downKey()
 		{
 			if(_selectionIndex == 0)
-			{				
+			{
 				selectTab(1);
 			}
 			else if(_selectionIndex == 1)
@@ -290,27 +299,27 @@ package red.game.witcher3.menus.photomode
 				return;
 			}
 			else if(_selectionIndex == 1)
-			{					
+			{
 				if(_listSelectionIndex < 10)
 				{
-					selectTab(0);					
+					//selectTab(0);	
 				}
 				else
 				{
 					_listSelectionIndex -= 10;
 					updateListSelectionUI();
-				}			
+				}
 			}
 		}
 
 		public function leftKey()
 		{
-			if(_selectionIndex == 0)
-			{
-				mc_PropCatSelector.moveValueLeft(1);
-			}
+			// if(_selectionIndex == 0)
+			// {
+			// 	mc_PropCatSelector.moveValueLeft(1);
+			// }
 
-			else if(_selectionIndex == 1)
+			if(_selectionIndex == 1)
 			{
 				if(_listSelectionIndex > 0)
 				{
@@ -322,17 +331,17 @@ package red.game.witcher3.menus.photomode
 				}
 
 				updateListSelectionUI();
-			}	
+			}
 		}
 
 		public function rightKey()
 		{
-			if(_selectionIndex == 0)
-			{
-				mc_PropCatSelector.moveValueRight(1);
-			}
+		// 	if(_selectionIndex == 0)
+		// 	{
+		// 		mc_PropCatSelector.moveValueRight(1);
+		// 	}
 
-			else if(_selectionIndex == 1)
+			if(_selectionIndex == 1)
 			{
 				if(_listSelectionIndex < _listCount -1)
 				{

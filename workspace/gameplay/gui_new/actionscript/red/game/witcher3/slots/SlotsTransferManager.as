@@ -106,6 +106,12 @@ package red.game.witcher3.slots
 		
 		public function addDragTarget(target:IDragTarget):void
 		{
+			// Skip multiple adds
+			if (_dragTargets.indexOf(target) != -1)
+			{
+				return;
+			}
+
 			_dragTargets.push(target);
 			target.addEventListener(Event.REMOVED_FROM_STAGE, handleDragRemovedFromStage, false, 0, true);
 			target.addEventListener(MouseEvent.MOUSE_DOWN, handleMouseDown, false, 0, true);

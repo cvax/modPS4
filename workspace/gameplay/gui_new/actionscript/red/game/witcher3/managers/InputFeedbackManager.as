@@ -86,6 +86,16 @@
 				context.dispatchEvent(new GameEvent(GameEvent.CALL, "OnRemoveGFxButton", [actionId]));
 			}
 		}
+
+				/**
+		 * Remove input feedback button
+		 * @param	context EventDispatcher
+		 * @param	actionId Unique key field
+		 */
+		public static function removeButtonByLabel(context:EventDispatcher, label:String):void
+		{
+			context.dispatchEvent(new GameEvent(GameEvent.CALL, "OnRemoveGFxButtonByLabel", [label]));
+		}
 		
 		/**
 		 * Remove all buttons added by current swf

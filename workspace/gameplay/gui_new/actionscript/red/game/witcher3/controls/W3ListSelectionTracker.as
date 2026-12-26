@@ -12,8 +12,8 @@ package red.game.witcher3.controls
 	
 	public class W3ListSelectionTracker extends UIComponent
 	{
-		protected static const ITEM_SIZE:Number = 6;
-		protected static const ITEM_PADDING:Number = 2.5;
+		protected static const ITEM_SIZE:Number = 16;
+		protected static const ITEM_PADDING:Number = 1;
 		
 		public var mcSelectionTracker1:MovieClip;
 		public var mcSelectionTracker2:MovieClip;
@@ -36,7 +36,7 @@ package red.game.witcher3.controls
 		public var mcSelectionTracker19:MovieClip;
 		public var mcSelectionTracker20:MovieClip;
 		
-		protected var _indicatorsList:Vector.<MovieClip>;
+		protected var _indicatorsList:Vector.<MovieClip> = new Vector.<MovieClip>();
 		protected var _visibleWidth:Number;
 		
 		override protected function configUI():void
@@ -46,7 +46,7 @@ package red.game.witcher3.controls
 			setupIndicatorsList();
 		}
 		
-		protected function setupIndicatorsList():void
+		public function setupIndicatorsList():void
 		{
 			_indicatorsList = new Vector.<MovieClip>();
 			_indicatorsList.push(mcSelectionTracker1);

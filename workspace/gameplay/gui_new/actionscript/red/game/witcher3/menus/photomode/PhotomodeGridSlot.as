@@ -25,7 +25,7 @@ package red.game.witcher3.menus.photomode
 	public class PhotomodeGridSlot extends SlotBase implements IInventorySlot
 	{
 		private static const ENABLE_DEBUG_IDX:Boolean = false;
-		
+
 		// selection offsets:
 		protected var so_bottom:Number = 6;
 		protected var so_top:Number = 9;
@@ -39,8 +39,7 @@ package red.game.witcher3.menus.photomode
 		public var entityName	:	String;
 		public var displayName	:	String;
 		public var iconPath	:	String;
-		
-		
+
 		public function PhotomodeGridSlot()
 		{
 			if (equipedIcon)
@@ -48,9 +47,9 @@ package red.game.witcher3.menus.photomode
 				equipedIcon.visible = false;
 			}
 
-			draggingEnabled = false;			
+			draggingEnabled = false;
 		}
-		
+
 		override public function set index(value:uint):void
 		{
 			super.index = value;
@@ -60,7 +59,7 @@ package red.game.witcher3.menus.photomode
 				textIdx.text = String(value);
 			}
 		}
-		
+
 		override protected function updateData()
 		{
 			super.updateData();
@@ -69,7 +68,7 @@ package red.game.witcher3.menus.photomode
 			{
 				equipedIcon.visible = _data.isEquipped;
 			}
-			
+
 			if (mcStateDropTarget)
 			{
 				if ( _data && _data.highlighted )
@@ -94,7 +93,7 @@ package red.game.witcher3.menus.photomode
 	 			iconPath = _data.iconPath;
 			}
 		}
-		
+
 		protected var _isOverburdened:Boolean = false;
 		public function setOverburdened(value:Boolean):void
 		{
@@ -111,7 +110,7 @@ package red.game.witcher3.menus.photomode
 				}
 			}
 		}
-		
+
 		protected var _uplink:IInventorySlot;
 		public function get uplink():IInventorySlot { return _uplink }
 		public function set uplink(value:IInventorySlot):void
@@ -124,19 +123,19 @@ package red.game.witcher3.menus.photomode
 				upLinkSprite.parent.addChild(upLinkSprite);
 			}
 		}
-		
+
 		public function get highlight():Boolean { return _highlight }
         public function set highlight(value:Boolean):void
 		{
 			_highlight = value;
 			invalidateState();
 		}
-		
+
 		override public function toString():String
 		{
 			return 	"SlotInventoryGrid [ " + this.name + " ] index: " + this.index;
 		}
-		
+
 		override public function cleanup():void
 		{
 			super.cleanup();
@@ -151,31 +150,31 @@ package red.game.witcher3.menus.photomode
 				equipedIcon.visible = false;
 			}
 		}
-		
+
 		protected function wipeIndicators():void
 		{
 			_currentIdicator = null;
 			resetIndicators();
 		}
-		
+
 		override public function get selectable():Boolean
 		{
 			return super.selectable && _uplink == null && !_isEmpty;
 		}
-		
+
 		override protected function updateSize()
 		{
 			super.updateSize();
-			
+
 			var len:int = _indicators.length;
 			var targetRect:Rectangle = getSlotRect();
-			
+
 			for (var i:int; i < len; i++)
 			{
 				var curIndicator:MovieClip = _indicators[i];
 				updateItemSize(curIndicator, targetRect);
 			}
-			
+
 			if (mcHitArea)
 			{
 				updateItemSize(mcHitArea, targetRect)
@@ -192,13 +191,13 @@ package red.game.witcher3.menus.photomode
 			if (equipedIcon)
 			{
 				const ei_margin = 14;
-				
+
 				equipedIcon.width = targetRect.width + ei_margin;
 				equipedIcon.height = targetRect.height + ei_margin;
-				
+
 				equipedIcon.x = targetRect.x + targetRect.width / 2;
 				equipedIcon.y = targetRect.y + targetRect.height / 2;
-				
+
 				//updateItemSize(equipedIcon, targetRect);
 			}
 			
@@ -207,14 +206,13 @@ package red.game.witcher3.menus.photomode
 				mcSlotOverlays.updateSize(getSlotRect());
 			}
 		}
-		
+
 		protected function updateItemSize(targetObject:MovieClip, targetRect:Rectangle):void
 		{
 			if (targetObject != null && targetObject == mcStateSelectedActive)
 			{
 				const selection_x_offset = 2; // to fix wrong asset size
-				
-				
+
 				// custom rescale for selection
 				targetObject.width = targetRect.width;
 				targetObject.height = targetRect.height;
@@ -235,7 +233,7 @@ package red.game.witcher3.menus.photomode
 			targetObject.x = targetRect.x + targetObject.width / 2;
 			targetObject.y = targetRect.y + targetObject.height / 2;
 		}
-		
+
 		public function tryExecuteAssignedAction():void
 		{
 			if (useContextMgr)
@@ -246,7 +244,7 @@ package red.game.witcher3.menus.photomode
 				//}
 			}
 		}
-		
+
 		override protected function handleMouseDoubleClick(event:MouseEvent):void
 		{
 			if (useContextMgr)
@@ -263,12 +261,12 @@ package red.game.witcher3.menus.photomode
 				super.handleMouseDoubleClick(event);
 			}
 		}
-		
+
 		// protected function handleMouseClick(event:MouseEvent):void
 		// {
 		// 	dispatchEvent( new GameEvent( GameEvent.CALL, 'OnPhotomodeSlotSelection', entityName ) );
 		// }
-		
+
 		protected function callContextFunction():void
 		{
 			if (!owner)
@@ -276,14 +274,14 @@ package red.game.witcher3.menus.photomode
 				// standalone slot
 				return;
 			}
-			
+
 			var dataStub:ItemDataStub = data as ItemDataStub;
 			var parentModule:CoreMenuModule = getParentModule();
 			
 			if (parentModule && dataStub)
 			{
 				var paramsList:Array = [];
-				
+
 				paramsList.push("enter-gamepad_A");
 				paramsList.push(dataStub.id);
 				paramsList.push(dataStub.slotType);
@@ -291,7 +289,7 @@ package red.game.witcher3.menus.photomode
 				dispatchEvent( new GameEvent( GameEvent.CALL, 'OnMouseInputHandled', paramsList ) );
 			}
 		}
-		
+
 		protected function getParentModule():CoreMenuModule
 		{
 			var curParent:DisplayObjectContainer = owner;
@@ -315,7 +313,7 @@ package red.game.witcher3.menus.photomode
 				dispatchEvent( new GameEvent( GameEvent.CALL, 'OnSetMouseInventoryComponent', [parentModule.dataBindingKey, dataStub.slotType] ) );
 			}
 		}
-		
+
 		override protected function executeDefaultAction(keyCode:Number, event:InputEvent):void
 		{
 			if (!useContextMgr) // #J hack for ItemSelectMenu (mutagen selection) and preparation
@@ -323,6 +321,5 @@ package red.game.witcher3.menus.photomode
 				super.executeDefaultAction(keyCode, event);
 			}
 		}
-		
 	}
 }

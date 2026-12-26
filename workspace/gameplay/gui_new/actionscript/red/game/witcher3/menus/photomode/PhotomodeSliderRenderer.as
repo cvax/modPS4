@@ -54,7 +54,7 @@ package red.game.witcher3.menus.photomode
 			//So re-enable it if we are not disabled
 			mouseEnabled = !_disabled;
             mouseChildren = !_disabled;
-			
+
 			m_slider.addEventListener(SliderEvent.VALUE_CHANGE, onValueChange);
 			m_slider.addEventListener(FocusEvent.FOCUS_IN, onSliderFocusChange);
 			m_slider.addEventListener(MouseEvent.MOUSE_DOWN, onSliderClicked, false, int.MAX_VALUE) //<-- intended control, add back value change events
@@ -63,7 +63,7 @@ package red.game.witcher3.menus.photomode
 
 			stage.addEventListener(InputEvent.INPUT, handleInput, false, 0, true);
         }
-		
+
 		private function changeFrame() : void
 		{
 			if( _disabled )
@@ -94,9 +94,9 @@ package red.game.witcher3.menus.photomode
 				onSelected();
 			}
         }
-		
+
         public override function set enabled(value:Boolean):void 
-		{				
+		{
 			super.enabled = value;
 			// trace("PhotomodeSlider::set enabled = " + value.toString() + " [" + m_txtLabel.text + "]");
 			
@@ -119,15 +119,15 @@ package red.game.witcher3.menus.photomode
 			mouseEnabled = !_disabled;
             mouseChildren = !_disabled;
 		}
-		
+
 		public override function setListData(listData:ListData):void 
 		{
 			index = listData.index;
 			selected = listData.selected;
         }
-        
+
         public override function setData(data:Object):void 
-		{	
+		{
 			if (data == null)
 				return;
 
@@ -139,36 +139,75 @@ package red.game.witcher3.menus.photomode
 			if (dataModel == null)
 				return;
 
-			m_slider.focused = 0;
+			//m_slider.focused = 0;
 			
 			//#LT Removing this sameness check, because it does not work well with loading data from WS
 			/*if (_currentDataModel == dataModel)
 				return;*/
-				
+
 			_currentDataModel = dataModel;
-			
+
 			if (dataModel.stringValues.length > 0)
-			{				
+			{
 				m_txtLabel.text = dataModel.label;
+
+				if(m_txtLabel.numLines > 1)
+				{
+					m_txtLabel.y = 2.2;
+				}
+				else
+				{
+					m_txtLabel.y = 13.2;
+				}
+
 				m_slider.minimum = 0;
 				m_slider.maximum = dataModel.stringValues.length - 1;
 				m_slider.snapping = true;
 				m_slider.snapInterval = 1.0;
-				
+
 				m_txtValue.text = dataModel.stringValues[dataModel.currentValue];
+
+				if(m_txtValue.numLines > 1)
+				{
+					m_txtValue.y = 2.2;
+				}
+				else
+				{
+					m_txtValue.y = 13.2;
+				}
+
 				m_slider.value = dataModel.currentValue;
 			}
 			else
-			{
+			{	
 				m_txtLabel.text = dataModel.label;
+
+				if(m_txtLabel.numLines > 1)
+				{
+					m_txtLabel.y = 2.2;
+				}
+				else
+				{
+					m_txtLabel.y = 13.2;
+				}
+
 				m_slider.minimum = dataModel.minValue;
 				m_slider.maximum = dataModel.maxValue;
 				m_slider.snapping = dataModel.slideStep > 0.0 ? true : false;
 				m_slider.snapInterval = dataModel.slideStep;
-				
-				_valuePrecision = getCorrectPrecision( dataModel.slideStep );
-				
+
+				_valuePrecision = getCorrectPrecision( dataModel.slideStep );				
 				m_txtValue.text = dataModel.currentValue.toFixed( _valuePrecision ).toString();
+				
+				if(m_txtValue.numLines > 1)
+				{
+					m_txtValue.y = 2.2;
+				}
+				else
+				{
+					m_txtValue.y = 13.2;
+				}
+
 				m_slider.value = dataModel.currentValue;
 			}
 
@@ -183,7 +222,26 @@ package red.game.witcher3.menus.photomode
 			}
 
 			disabled = data.data.hasOwnProperty("disabled");
-        }
+		}
+
+		public function ChangeToToggleSlider()
+		{
+			//Set position, offset is for the slider thumb
+			m_slider.x += 220;
+			m_txtValue.x += 220;
+			
+			m_slider.setActualSize( 140, m_slider.actualHeight );
+			m_slider.offsetLeft = 9;
+			m_slider.offsetRight = 62;
+			// m_slider.offsetLeft = 30;
+			// m_slider.offsetRight = 35;
+							
+			//Set min max and step interval
+			m_slider.minimum = 0;
+			m_slider.maximum = 1;
+			m_slider.snapInterval = 1;
+			m_slider.snapping = true;		
+		}
 
 		private function onSliderFocusChange():void
 		{
@@ -210,8 +268,18 @@ package red.game.witcher3.menus.photomode
 			// trace("Slider::onValueChange [" + m_txtLabel.text + "]");
 
 			m_txtValue.text = _currentDataModel.stringValues.length > 0 ? _currentDataModel.stringValues[event.value] : event.value.toFixed( _valuePrecision ).toString();
-			_currentDataModel.currentValue = event.value;
 			
+			if(m_txtValue.numLines > 1)
+			{
+				m_txtValue.y = 2.2;
+			}
+			else
+			{
+				m_txtValue.y = 13.2;
+			}
+			
+			_currentDataModel.currentValue = event.value;
+
 			if(allowValueChangeEvents)
 			{
 				dispatchEvent( new GameEvent( GameEvent.CALL, "OnParameterChanged", [ _currentDataModel.id, event.value ] ) );	
@@ -244,10 +312,10 @@ package red.game.witcher3.menus.photomode
 				return;
 
 			// this is only for photomode if the slider is hidden but visible is only a local parameter
-			if(!visible || (parent && !parent.visible) 
-			|| (parent && parent.parent && !parent.parent.visible)
-			|| (parent && parent.parent && parent.parent.parent && !parent.parent.parent.visible))
-				return;
+			// if(!visible || (parent && !parent.visible) 
+			// || (parent && parent.parent && !parent.parent.visible)
+			// || (parent && parent.parent && parent.parent.parent && !parent.parent.parent.visible))
+			// 	return;
 
 			switch (details.navEquivalent)
 			{
@@ -279,7 +347,7 @@ package red.game.witcher3.menus.photomode
 
 			m_slider.focused = 0;
 		}
-		
+
 		public override function onUpdateParam( param : Object):void 
 		{
 			var id : uint = param.id;
@@ -287,16 +355,16 @@ package red.game.witcher3.menus.photomode
 			
 			if ( id != _currentDataModel.id )
 				return;
-				
+
 			m_slider.value = value;
 		}
-		
+
 		private function getCorrectPrecision( value : Number ) : int 
 		{
 			const maxPrecision : uint = 5;
 			var valueStr : String = value.toFixed( maxPrecision ).toString();
 			var precision : uint = maxPrecision;
-			
+
 			for ( var i : uint = 0; i < maxPrecision; i++ )
 			{	
 				var charIdx = valueStr.length - i;

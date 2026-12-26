@@ -3,6 +3,7 @@ package red.game.witcher3.menus.common_menu
 	import com.gskinner.motion.easing.Back;
 	import flash.display.MovieClip;
 	import flash.display.Sprite;
+	import flash.events.Event;
 	import flash.events.MouseEvent;
 	import flash.events.GesturePhase;
 	import flash.events.GestureEvent;
@@ -570,6 +571,8 @@ package red.game.witcher3.menus.common_menu
 				visible = false;
 				InputDelegate.getInstance().removeEventListener(InputEvent.INPUT, handleInput, false);
 			}
+
+			dispatchEvent( new Event("populateData"));
 		}
 		
 		// after hard reset only
@@ -851,6 +854,11 @@ package red.game.witcher3.menus.common_menu
 					mcInputBackground.visible = false;
 				}
 			}
+		}
+
+		public function forceUpdateBackgroundVisibility():void
+		{
+			updateBackgroundVisibility();
 		}
 		
 		protected function getButtonByData(buttonData:KeyBindingData):InputFeedbackButton

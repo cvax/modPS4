@@ -18,18 +18,19 @@ package red.game.witcher3.menus.photomode
         {
             var ratio : Number = Number(width)/Number(height);
 
-            if(Math.abs(ratio - 4/3)<0.1) {
-                m_totalWidth = 1920;
-                m_totalHeight = 1440;
-            }
-            else if(Math.abs(ratio - 21/9)<0.1)
+            m_totalWidth = 1920;
+            m_totalHeight = 1080;
+
+            if (ratio < 16/9)
             {
-                m_totalWidth = 2520;
-                m_totalHeight = 1080;
-            }
-            else
-            {
+                // Extend vertically
                 m_totalWidth = 1920;
+                m_totalHeight = 1920 / ratio;
+            }
+            else if (ratio > 16/9)
+            {
+                // Extend horizontally
+                m_totalWidth = 1080 * ratio;
                 m_totalHeight = 1080;
             }
 
@@ -60,22 +61,6 @@ package red.game.witcher3.menus.photomode
             m_rightLine.y = height / 6;
             m_topLine.x = -width / 6;
             m_bottomLine.x = width / 6;
-        }
-
-        public function GetAspectRatioString(width:int, height:int):String
-        {
-            var ratio : Number = Number(width)/Number(height);
-            var aspStr : String = "";
-
-            if(Math.abs(ratio - 4/3)<0.1)
-                aspStr = "4:3";
-            else if(Math.abs(ratio - 21/9)<0.1)
-                aspStr = "21:9";
-            else
-                aspStr = "16:9";
-
-            
-            return aspStr;
         }
     }
 }

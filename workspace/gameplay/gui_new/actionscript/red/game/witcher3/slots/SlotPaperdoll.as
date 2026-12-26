@@ -355,6 +355,11 @@ package red.game.witcher3.slots
 				mcTransmogIcon.visible = false;
 			}
 
+			registerEquipmentLabelBinding();
+		}
+
+		protected function registerEquipmentLabelBinding():void
+		{
 			dispatchEvent( new GameEvent(GameEvent.REGISTER, "slot.paperdoll.override.tag", [setOverrideTag]));
 		}
 		

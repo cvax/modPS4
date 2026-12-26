@@ -165,5 +165,8 @@ package red.game.witcher3.constants
 		public static const PAD_LEFT_STICK_UP      = 206;   //#J
 		public static const PAD_LEFT_STICK_LEFT    = 207;   //#J
 		public static const PAD_LEFT_STICK_RIGHT   = 208;   //#J
+
+		public static const PAD_PS4_OPTIONS		   = 255;   //#Y
+		public static const PAD_PS4_TOUCH_PRESS    = 256;	//#Y
 	}
 }

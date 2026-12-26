@@ -502,7 +502,7 @@
 				anchorsModule = moduleEntry.m_movieClip as HudModuleAnchors;
 				if ( anchorsModule )
 				{
-					if ( anchorsModule.isAspectRatio21_9() )
+					if ( anchorsModule.isAspectRatio21_9() || anchorsModule.isAspectRatio32_9() )
 					{
 						for ( var i = 0; i < moduleManager.entries.length; i++ )
 						{

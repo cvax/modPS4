@@ -50,6 +50,7 @@
 	import scaleform.gfx.MouseEventEx;
 
 	import flash.utils.getTimer;
+	import flash.geom.Rectangle;
 
 	public class HubMap extends BaseMap
 	{
@@ -137,8 +138,6 @@
 				}
 			}
 		}
-		
-		var _prevTimeOfPressedX : int = 0;
 		
 		override public function handleInput( event : InputEvent ) : void
 		{
@@ -414,28 +413,34 @@
 		}
 		
 		private var _stagePositionForUserPin : Point;
-
+		private var _userPinSetStartTs : int = 0;
+		
 		private function startSettingUserPin( globalPos : Point )
 		{
 			_stagePositionForUserPin = globalPos;
+			var touchPointWorldPos : Point = screenPointToWorldPoint( _stagePositionForUserPin );
 			
 			if ( !_snapTween1 )
 			{
-				_prevTimeOfPressedX = getTimer();
+				_userPinSetStartTs = getTimer();
 				startUserPinTimer();
 			}
 		}
 		
 		private function continueSettingUserPin() : Boolean
 		{
-			if ( _prevTimeOfPressedX > 0 )
+			if ( _userPinSetStartTs > 0 )
 			{
 				var currTimeOfPressedX : int = getTimer();
-				var deltaT : int = currTimeOfPressedX - _prevTimeOfPressedX; 
+				var deltaT : int = currTimeOfPressedX - _userPinSetStartTs; 
 				if ( deltaT > USER_MAP_PIN_PANEL_DELAY )
 				{
-					enableUserPinPanel( true, _stagePositionForUserPin );
-					_prevTimeOfPressedX = 0;
+					var worldPos : Point = screenPointToWorldPoint( _stagePositionForUserPin );
+					if ( isInsideWorldBounds( worldPos ) )
+					{
+						enableUserPinPanel( true, _stagePositionForUserPin );
+					}
+					_userPinSetStartTs = 0;
 					return true;
 				}
 			}
@@ -444,30 +449,34 @@
 
 		private function finishSettingUserPin( forceUserPinPanel : Boolean = false )
 		{
-			if ( _prevTimeOfPressedX > 0 )
+			if ( _userPinSetStartTs > 0 )
 			{
 				var currTimeOfPressedX : int = getTimer();
-				var deltaT : int = currTimeOfPressedX - _prevTimeOfPressedX; 
+				var deltaT : int = currTimeOfPressedX - _userPinSetStartTs; 
 				if ( deltaT > USER_MAP_PIN_PANEL_DELAY || forceUserPinPanel )
 				{
-					enableUserPinPanel( true, _stagePositionForUserPin );
+					var worldPos : Point = screenPointToWorldPoint( _stagePositionForUserPin );
+					if ( isInsideWorldBounds( worldPos ) )
+					{
+						enableUserPinPanel( true, _stagePositionForUserPin );
+					}
 				}
 				else
 				{
 					setUserMapPin( 0, false );
 				}
-				_prevTimeOfPressedX = 0;
+				_userPinSetStartTs = 0;
 				stopUserPinTimer();
 			}
 		}
 		
 		private var _userPinTimer:Timer;
-		
+
 		private function startUserPinTimer()
 		{
 			stopUserPinTimer();
 			
-			_userPinTimer = new Timer(  101 );
+			_userPinTimer = new Timer( 101 );
 			_userPinTimer.addEventListener( TimerEvent.TIMER, handleUserPinTimer, false, 0, true );
 			_userPinTimer.start();
 		}
@@ -696,12 +705,12 @@
 					holdAnimation = new indicatorClass() as Sprite;
 					holdAnimation.visible = false;
 					pin.addChild(holdAnimation);
+					holdAnimationMask = null;
 					SpawnHoldAnimationMask();
 					UpdateHoldAnimation();
 				}
 			}
 			GTweener.to(this, HOLD_TIME, {holdProgress : 1}, { onChange: OnHoldAnimUpdate, onComplete: OnHoldAnimEnded} );
-			holdAnimation.visible = true;
 		}
 
 		private function StopAnimOnSelectedPin():void
@@ -723,38 +732,51 @@
 			if (holdAnimationMask == null)
 			{
 				holdAnimationMask = new Sprite();
-				holdAnimationMask.x = holdAnimation.x + holdAnimation.width / 2;
-				holdAnimationMask.y = holdAnimation.y;
+
 				holdAnimation.parent.addChild(holdAnimationMask);
 				holdAnimation.mask = holdAnimationMask;
+
+				holdAnimationMask.graphics.clear();
+
+				holdAnimation.visible = false;
 			}
 		}
 
 		protected function UpdateHoldAnimation()
 		{
-			var delta:Number;
 			var percentage:Number;
-			
-			var maxValue:Number = 360; //as in 360 degrees
+			var maxValue:Number = 360;
 
-			var modifiedStretchedProgress = holdProgress;
-
-			/*if(holdProgress > 0.1)
-				modifiedStretchedProgress = (holdProgress - 0.1) / 0.9; //delaying visibility a little to avoid it showing up on single clicks */
-			
-			percentage = Math.min(maxValue, modifiedStretchedProgress * maxValue);
-			
-			if (percentage >= 0)
+			percentage = Math.max(0, Math.min(maxValue, holdProgress * maxValue));
+			if (percentage > 0)
 			{
+				var bounds:Rectangle = holdAnimation.getBounds(holdAnimation.parent);
+
+				var centerX:Number = bounds.x + bounds.width / 2;
+				var centerY:Number = bounds.y + bounds.height / 2;
+				var radius:Number = Math.min(bounds.width, bounds.height) / 2;
+
+				holdAnimationMask.x = centerX;
+				holdAnimationMask.y = centerY;
+
+				holdAnimationMask.graphics.clear();
+
+				CommonUtils.drawPie(
+					holdAnimationMask.graphics,
+					radius,
+					HOLD_ANIM_STEPS_COUNT,
+					0,
+					percentage
+				);
+
 				holdAnimation.visible = true;
 				holdAnimationMask.visible = true;
-				holdAnimationMask.graphics.clear();
-				CommonUtils.drawPie(holdAnimationMask.graphics, holdAnimation.width, HOLD_ANIM_STEPS_COUNT, 0, percentage);
 			}
 			else
 			{
 				holdAnimation.visible = false;
 				holdAnimationMask.visible = false;
+				holdAnimationMask.graphics.clear();
 			}
 		}
 
@@ -1259,10 +1281,15 @@
 			//}
 		}
 
-		var _mapVisMinX : int;
-		var	_mapVisMaxX : int;
-		var	_mapVisMinY : int;
-		var	_mapVisMaxY : int;
+		private var _mapVisMinX : int;
+		private var	_mapVisMaxX : int;
+		private var	_mapVisMinY : int;
+		private var	_mapVisMaxY : int;
+
+		private var _worldVisMinX : Number;
+		private var	_worldVisMaxX : Number;
+		private var	_worldVisMinY : Number;
+		private var	_worldVisMaxY : Number;
 		
 		public function SetMapVisibilityBoundaries( minX : int, maxX : int, minY : int, maxY : int, gradientScale : Number )
 		{
@@ -1270,6 +1297,7 @@
 			_mapVisMaxX = maxX;
 			_mapVisMinY = minY;
 			_mapVisMaxY = maxY;
+
 			mcHubMapZoomContainer.mcHubMapContainer.SetMapVisibilityBoundaries( minX, maxX, minY, maxY, gradientScale );
 		}
 		
@@ -1305,6 +1333,11 @@
 			//trace("Minimap ======================== SetMapSettings" );
 			//setInitMapPosition();
 			//
+
+			_worldVisMinX = MapXToWorldX( _mapVisMinX );
+			_worldVisMaxX = MapXToWorldX( _mapVisMaxX );
+			_worldVisMinY = MapYToWorldY( _mapVisMinY );
+			_worldVisMaxY = MapYToWorldY( _mapVisMaxY );
 		}
 		
 		private function updatePreviewAnchorPosition()
@@ -2714,6 +2747,7 @@
 			var pin : StaticMapPinDescribed;
 			var pinWorldPos : Point;
 			var pinScale = GetScale();
+			var isClosesttPinFTPin : Boolean = false;
 
 			mcHubMapZoomContainer.mcHubMapContainer.UpdateVisibileArea();
 			
@@ -2764,12 +2798,15 @@
 					
 					if ( !pin.isHidden() )
 					{
-						if ( _closestPinIndex == -1 || closestPinDistanceSquared > currentPinDistanceSquared || ( closestPinDistanceSquared == currentPinDistanceSquared && pin.data.isFastTravel ) )
+						if ( _closestPinIndex == -1 || closestPinDistanceSquared > currentPinDistanceSquared 
+						|| ( closestPinDistanceSquared == currentPinDistanceSquared && pin.data.isFastTravel ) 
+						|| ( closestPinDistanceSquared == currentPinDistanceSquared && pin.data.isQuest && !isClosesttPinFTPin ) )
 						{
 							if ( currentPinDistanceSquared < SNAP_DISTANCE_SQUARED && !_ignoreSnapping)
 							{
 								_closestPinIndex = i;
 								closestPinDistanceSquared = currentPinDistanceSquared;
+								isClosesttPinFTPin = pin.data.isFastTravel;
 							}
 						}
 					}
@@ -2805,13 +2842,34 @@
 			return new Point( MapXToWorldX( mapPos.x ), MapYToWorldY( mapPos.y ) );
 		}
 
+		private function isInsideWorldBounds( worldPos : Point ) : Boolean
+		{
+			var inside : Boolean =
+				worldPos.x > _worldVisMinX && 
+				worldPos.x < _worldVisMaxX &&
+				//TODO-HACK : Yes that is a random - for the Y, because MapYToWorldY works in mysterious ways...
+				//Should fix random - in MapYToWorldY when you have time.
+				worldPos.y > -_worldVisMinY && 
+				worldPos.y < -_worldVisMaxY;
+
+			return inside;
+		}
+
+		private function isInsideScreenBounds( worldPos : Point ) : Boolean
+		{
+			return 	worldPos.x >= _worldLeftBottom.x && 
+					worldPos.x <= _worldRightTop.x &&
+					worldPos.y >= _worldLeftBottom.y && 
+					worldPos.y <= _worldRightTop.y;
+		}
+
 		public function setUserMapPin( index : int, fromSelectionPanel : Boolean )
 		{
-			var worldPositionForUserPin : Point = null;
+			var pinWorldPos : Point = null;
 			if ( _userPinTouchPoint != null )
 			{
 				var touchPointWorldPos : Point = screenPointToWorldPoint( _userPinTouchPoint )
-				worldPositionForUserPin = touchPointWorldPos;
+				pinWorldPos = touchPointWorldPos;
 
 				//Override with selected pin if it is snapping distance
 				if ( _selectedMapPinIndex > 0 )
@@ -2820,7 +2878,7 @@
 					var distSq : Number = Math2.getSquaredSegmentLength( selectedPinWorldPos, touchPointWorldPos );
 					if ( distSq < SNAP_DISTANCE_SQUARED )
 					{
-						worldPositionForUserPin = new Point( selectedPinWorldPos.x, selectedPinWorldPos.y );
+						pinWorldPos = new Point( selectedPinWorldPos.x, selectedPinWorldPos.y );
 					}
 				}
 				
@@ -2828,10 +2886,19 @@
 			}
 			else
 			{
-				worldPositionForUserPin = getWorldPositionFromCursor();
+				pinWorldPos = getWorldPositionFromCursor();
 			}
 
-			dispatchEvent( new GameEvent(GameEvent.CALL, "OnUserMapPinSet", [ worldPositionForUserPin.x, worldPositionForUserPin.y, index, fromSelectionPanel ] ) );
+			//Check against menu bounds
+			if ( !isInsideScreenBounds( pinWorldPos ) )
+			{
+				return;
+			}
+
+			var insideWorldBounds : Boolean = isInsideWorldBounds( pinWorldPos );
+
+			//Dispatch event even if we are not inside the world bounds, becaue removing old bugged pins outside of the map bounds should be possible
+			dispatchEvent( new GameEvent(GameEvent.CALL, "OnUserMapPinSet", [ pinWorldPos.x, pinWorldPos.y, index, fromSelectionPanel, insideWorldBounds ] ) );
 		}
 
 		public function OnUserPinPanelClose()
@@ -2839,7 +2906,7 @@
 			_userPinTouchPoint = null;
 		}
 		
-		public function getWorldPositionFromCursor() : Point
+		private function getWorldPositionFromCursor() : Point
 		{
 			if ( _selectedMapPinIndex > 0 )
 			{

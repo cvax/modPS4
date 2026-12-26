@@ -102,6 +102,7 @@ package red.game.witcher3.menus.modmenu
 			dispatchEvent( new GameEvent( GameEvent.REGISTER, 'panel.mod.filters.radio.clicked', [onRadioPressed] ) );
 			dispatchEvent( new GameEvent( GameEvent.REGISTER, 'mods.filters.list', [onDropdownDataGot] ) );
 			dispatchEvent( new GameEvent( GameEvent.REGISTER, 'mods.update.mods.found', [updateModsFound] ) );
+			dispatchEvent( new GameEvent( GameEvent.REGISTER, 'mods.browse.default.search', [onBrowseDefaultSearch] ) );
 			
 			var isSwitch2Mouser : Boolean = InputManager.getInstance().gamepadType == EInputDeviceType.IDT_Switch2_Mouser;
 
@@ -162,6 +163,13 @@ package red.game.witcher3.menus.modmenu
 
 			InputManager.getInstance().addEventListener(ControllerChangeEvent.CONTROLLER_CHANGE, handleControllerChanged, false, 0, true);
 
+			var mcText : TextField = mcNoMods.getChildByName("mcText") as TextField
+			if(mcText)
+			{
+				mcText.text = "[[panel_no_mods_remote]]";
+				mcText.text = CommonUtils.toUpperCaseSafe(mcText.text);
+			}
+
 			//trace("GFX - MOD MENU BROWSE PAGE: Config UI: Done");
 		}
 
@@ -190,6 +198,12 @@ package red.game.witcher3.menus.modmenu
 					{
 						inpSearchInput.skipGamepadKeys[skipKeyIdx] = isSwitch2Mouser ? NavigationCode.GAMEPAD_L1 : NavigationCode.GAMEPAD_R2;
 					}
+				}
+
+				clearPaginatorBindingsOnModMenu();
+				if(currentObj == mcPaginatorController)
+				{
+					setupPaginatorBindingsOnModMenu();
 				}
 			}
 		}
@@ -329,12 +343,6 @@ package red.game.witcher3.menus.modmenu
 		protected function bundleData(modList:Array):Array
 		{
 			mcNoMods.visible = modList.length == 0;
-			var mcText : TextField = mcNoMods.getChildByName("mcText") as TextField
-			if(mcText)
-			{
-				mcText.text = "[[panel_no_mods_remote]]";
-				mcText.text = CommonUtils.toUpperCaseSafe(mcText.text);
-			}
 
 			var mainArray:Array = new Array();
 			var arr:Array = new Array();
@@ -365,6 +373,16 @@ package red.game.witcher3.menus.modmenu
 		protected function updateModsFound(modsCount:int)
 		{
 			mcQuickButtonBar.fillData(modsCount);
+		}
+
+		public function onBrowseDefaultSearch(isDefault:Boolean)
+		{
+			var mcText : TextField = mcNoMods.getChildByName("mcText") as TextField;
+			if(mcText)
+			{
+				mcText.text = isDefault ? "[[panel_no_mods_remote]]" : "[[panel_no_mods_result]]";
+				mcText.text = CommonUtils.toUpperCaseSafe(mcText.text);
+			}
 		}
 
 		protected function clearPage()
@@ -521,6 +539,8 @@ package red.game.witcher3.menus.modmenu
 			if ((!previousButton && mcPaginatorController.canGoPreviousPage()) //#LT super hacky to achieve A is before D
 				|| (!nextButton && mcPaginatorController.canGoNextPage()))
 			{
+				var isSwitch2Mouser : Boolean = InputManager.getInstance().gamepadType == EInputDeviceType.IDT_Switch2_Mouser;
+
 				(parent as ModMenu).mcInputFeedback.removeButton(IFB_PREVIOUS_PAGE, true);
 				(parent as ModMenu).mcInputFeedback.removeButton(IFB_NEXT_PAGE, true);
 				(parent as ModMenu).mcInputFeedback.removeButton(IFB_PREVIOUS_PAGE_KBM_ONLY, true);
@@ -528,12 +548,12 @@ package red.game.witcher3.menus.modmenu
 			
 				if(mcPaginatorController.canGoPreviousPage())
 				{
-					(parent as ModMenu).mcInputFeedback.appendButton(IFB_PREVIOUS_PAGE, NavigationCode.GAMEPAD_L1, KeyCode.PAGE_DOWN, "[[panel_mods_previous_page]]", true);
+					(parent as ModMenu).mcInputFeedback.appendButton(IFB_PREVIOUS_PAGE, isSwitch2Mouser ? NavigationCode.GAMEPAD_L2 : NavigationCode.GAMEPAD_L1, KeyCode.PAGE_DOWN, "[[panel_mods_previous_page]]", true);
 					(parent as ModMenu).mcInputFeedback.appendButton(IFB_PREVIOUS_PAGE_KBM_ONLY, "-1", KeyCode.PAGE_DOWN, "[[panel_mods_previous_page]]", true);
 				}
 				if(mcPaginatorController.canGoNextPage())
 				{
-					(parent as ModMenu).mcInputFeedback.appendButton(IFB_NEXT_PAGE, NavigationCode.GAMEPAD_R1, KeyCode.PAGE_UP, "[[panel_mods_next_page]]", true);
+					(parent as ModMenu).mcInputFeedback.appendButton(IFB_NEXT_PAGE, isSwitch2Mouser ? NavigationCode.GAMEPAD_L1 : NavigationCode.GAMEPAD_R1, KeyCode.PAGE_UP, "[[panel_mods_next_page]]", true);
 					(parent as ModMenu).mcInputFeedback.appendButton(IFB_NEXT_PAGE_KBM_ONLY, "-1", KeyCode.PAGE_UP, "[[panel_mods_next_page]]", true);
 				}
 			}
@@ -1146,7 +1166,9 @@ package red.game.witcher3.menus.modmenu
 						return;	
 					}
 				}
-				if ((details.navEquivalent == NavigationCode.GAMEPAD_L1 || details.code == KeyCode.PAGE_DOWN) && keyUp)
+				if (((isSwitch2Mouser && details.navEquivalent == NavigationCode.GAMEPAD_L2) ||
+					(!isSwitch2Mouser && details.navEquivalent == NavigationCode.GAMEPAD_L1) ||
+					details.code == KeyCode.PAGE_DOWN) && keyUp)
 				{
 					if((currentObj == mcPaginatorController || details.code == KeyCode.PAGE_DOWN) && mcPaginatorController.canGoPreviousPage())
 					{
@@ -1155,7 +1177,9 @@ package red.game.witcher3.menus.modmenu
 						return;	
 					}
 				}
-				if ((details.navEquivalent == NavigationCode.GAMEPAD_R1 || details.code == KeyCode.PAGE_UP) && keyUp)
+				if (((isSwitch2Mouser && details.navEquivalent == NavigationCode.GAMEPAD_L1) ||
+					(!isSwitch2Mouser && details.navEquivalent == NavigationCode.GAMEPAD_R1) ||
+					details.code == KeyCode.PAGE_UP) && keyUp)
 				{
 					if((currentObj == mcPaginatorController || details.code == KeyCode.PAGE_UP) && mcPaginatorController.canGoNextPage())
 					{

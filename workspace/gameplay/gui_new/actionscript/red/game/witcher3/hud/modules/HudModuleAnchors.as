@@ -81,6 +81,7 @@
 				case AspectRatio.ASPECT_RATIO_DEFAULT:
 				case AspectRatio.ASPECT_RATIO_4_3:
 				case AspectRatio.ASPECT_RATIO_21_9:
+				case AspectRatio.ASPECT_RATIO_32_9:
 					gotoAndStop( _currentAspectRatio );
 					break;
 				case AspectRatio.ASPECT_RATIO_UNDEFINED:
@@ -91,6 +92,11 @@
 		public function isAspectRatio21_9() : Boolean
 		{
 			return _currentAspectRatio == AspectRatio.ASPECT_RATIO_21_9;
+		}
+
+		public function isAspectRatio32_9() : Boolean
+		{
+			return _currentAspectRatio == AspectRatio.ASPECT_RATIO_32_9;
 		}
 		
 		//>------------------------------------------------------------------------------------------------------------------

@@ -25,7 +25,7 @@ package red.game.witcher3.menus.photomode
 	import red.game.witcher3.controls.W3UILoaderSlot;
 	
 	public class PhotomodeCharacterSelectorSlot extends UIComponent
-	{	
+	{
 		protected var _charSelectorRenderer : red.game.witcher3.menus.photomode.PhotomodeCharacterSelectorRenderer;
 		protected var _slotID : int;
 
@@ -35,7 +35,7 @@ package red.game.witcher3.menus.photomode
 		private var _selected :Boolean;
 		protected var _imageLoader:W3UILoaderSlot;
 
-		public function PhotomodeCharacterSelectorSlot() 
+		public function PhotomodeCharacterSelectorSlot()
 		{
             super();
         }
@@ -45,14 +45,14 @@ package red.game.witcher3.menus.photomode
 			super.configUI();
 			
 			addEventListener(MouseEvent.MOUSE_OVER, onMoveButtonMouseEnter);
-			addEventListener(MouseEvent.MOUSE_OUT, onMoveButtonMouseLeft);			
+			addEventListener(MouseEvent.MOUSE_OUT, onMoveButtonMouseLeft);
 			addEventListener(MouseEvent.CLICK, onSlotClick);
         }
 
 		public function InitializePhotomodeCharacterSelectorSlot(
 			charSelectorRenderer : red.game.witcher3.menus.photomode.PhotomodeCharacterSelectorRenderer , 
 			slotID: int , 
-			newSpawnableName : String , 
+			newSpawnableName : String ,
 			newImagePath : String)
 		{
 			_charSelectorRenderer = charSelectorRenderer;
@@ -60,10 +60,10 @@ package red.game.witcher3.menus.photomode
 
 			if(newSpawnableName == "" || newSpawnableName == "none")
 			{	
-				ClearSlot();			
+				ClearSlot();
 			}
 			else
-			{	
+			{
 				FillSlot(newSpawnableName , newImagePath);
 			}
 		}
@@ -71,10 +71,13 @@ package red.game.witcher3.menus.photomode
 		public function FillSlot(newSpawnableName : String, newImagePath : String)
 		{
 			spawnableName = newSpawnableName;
-			imagePath = newImagePath;
-
 			mc_cross.visible = false;
-			loadIcon();
+
+			if(imagePath != newImagePath)
+			{
+				imagePath = newImagePath;
+				loadIcon();
+			}
 		}
 
 		public function ClearSlot()
@@ -110,10 +113,10 @@ package red.game.witcher3.menus.photomode
 				removeChild(_imageLoader);
 				_imageLoader = null;
 			}
-		}      
-		
+		}
+
 		private function onSlotClick(event:MouseEvent)
-		{			
+		{
 			_charSelectorRenderer.onSlotSelect(_slotID);
 		}
 
@@ -142,7 +145,7 @@ package red.game.witcher3.menus.photomode
 			else
 			{
 				gotoAndStop("blank");
-			}        	
+			}
         }
 	}
 }

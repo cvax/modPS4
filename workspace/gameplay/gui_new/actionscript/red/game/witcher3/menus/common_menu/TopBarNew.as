@@ -61,6 +61,7 @@ package red.game.witcher3.menus.common_menu
         protected var _lastMoveWasMouse:Boolean = false;
 		protected var _lastMouseOveredItem:MenuHubTabListItem;
         protected var cachedSelectedId : uint;
+		protected var cachedSelectedState : String;
         public var navigationEnabled:Boolean = true;
         public var rblbenabled:Boolean = true;
 
@@ -111,6 +112,7 @@ package red.game.witcher3.menus.common_menu
         protected function doRequestMenu(menuId:int, state:String):void
         {
             cachedSelectedId = (uint)(menuId);
+			cachedSelectedState = state;
             dispatchEvent( new GameEvent( GameEvent.CALL, 'OnRequestMenu', [(uint)(menuId), state] ) );
         }
 
@@ -331,7 +333,7 @@ package red.game.witcher3.menus.common_menu
         protected function onTabItemMouseOut(event:MouseEvent):void
 		{
 			if(!navigationEnabled) return;
-            if(_lastMouseOveredItem && _lastMouseOveredItem.data && _lastMouseOveredItem.data.id != cachedSelectedId)
+            if(_lastMouseOveredItem && _lastMouseOveredItem.data && (_lastMouseOveredItem.data.id != cachedSelectedId || (_lastMouseOveredItem.data.state != "" && _lastMouseOveredItem.data.state != cachedSelectedState)))
                 _lastMouseOveredItem.selected = false;
 			_lastMouseOveredItem = null;
 			

@@ -26,7 +26,7 @@ package red.game.witcher3.menus.photomode
 	{			
 		public function PhotomodeColorSlider() 
 		{
-            super();			
+            super();
         }
 	}
 }

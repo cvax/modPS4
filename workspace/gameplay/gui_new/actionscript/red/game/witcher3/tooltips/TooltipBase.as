@@ -257,7 +257,10 @@ package red.game.witcher3.tooltips
 			{
 				_shown = true;
 				//visible = true;
-				showAnimation();
+				if(_data && !_data.hasOwnProperty("fastReplace") && !_data.fastReplace)
+					showAnimation();
+				else
+					alpha = 1;
 			}
 		}
 		

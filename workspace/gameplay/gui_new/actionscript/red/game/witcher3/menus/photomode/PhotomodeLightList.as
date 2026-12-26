@@ -28,7 +28,7 @@ package red.game.witcher3.menus.photomode
 	import flash.events.MouseEvent;
 	
 	public class PhotomodeLightList extends UIComponent
-	{			
+	{
 		public var tfSelectedItemText : TextField;
 		public var tfSelectedItemName : TextField;
 
@@ -79,7 +79,7 @@ package red.game.witcher3.menus.photomode
 		}
 
 		protected function onLightSelectionChanged( event:ListEvent ):void
-		{				
+		{
 			var selectedItem:PhotomodeGridSlot = mcLightSlotList.getRendererAt(event.index) as PhotomodeGridSlot;
 
 			if(currentSelectedEnity != selectedItem.entityName)
@@ -92,7 +92,7 @@ package red.game.witcher3.menus.photomode
 			{
 				//trace("Debug UI: onLightSelectionChanged 2. currentSelectedEnity: " +currentSelectedEnity+" selectedItem.entityName: "+ selectedItem.entityName + " selectedItem.iconPath: "+selectedItem.iconPath)
 				dispatchEvent( new GameEvent( GameEvent.CALL, "OnSelectLightFromList",[currentSelectedEnity , selectedItem.iconPath] ) );	
-			}				
+			}
 		}
 
 		// created for calling from .ws scripts
@@ -110,7 +110,7 @@ package red.game.witcher3.menus.photomode
 		protected function updateLightList(itemsList:Array):void
 		{
 			for each (var curDataStub in itemsList)
-			{					
+			{
 				mcLightSlotList.updateItemData(curDataStub);
 			}
 		}

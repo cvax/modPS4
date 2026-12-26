@@ -132,6 +132,10 @@
 			{
 				mcGameLogo.gotoAndStop(language);
 			}
+			if(language == "ZHT")
+				mcGameLogo.y += 20;
+			else if(language != "EN" && language != "REST" && language != "ZHS")
+				mcGameLogo.y += 50;
 		}
 	}
 }

@@ -14,6 +14,9 @@ package red.game.witcher3.tooltips
 	import red.game.witcher3.interfaces.IAnchorable;
 	import red.game.witcher3.managers.InputManager;
 	import red.game.witcher3.utils.CommonUtils;
+
+    import red.game.witcher3.controls.ConditionalButton;
+	import red.game.witcher3.controls.W3ListSelectionTracker;
 	// #B not use align in Arabic
 	/**
 	 * Skill tooltip
@@ -24,6 +27,7 @@ package red.game.witcher3.tooltips
 		private static const TEXT_PADDING:Number = 5;
 		private static const TEXT_BIG_PADDING:Number = 15;
 		private static const BLOCK_PADDING:Number = 8;
+		private static const SKILL_OFFSET : Number = 40;
 		
 		public var mcBackground:MovieClip;
 		public var mcHeaderBackground:MovieClip;
@@ -35,6 +39,10 @@ package red.game.witcher3.tooltips
 		public var tfNextLevelDescription:TextField;
 		public var txfRequiredPoints:TextField;
 		public var tfType:TextField;
+
+		public var mcLeftPCButton : ConditionalButton;
+		public var mcRightPCButton : ConditionalButton;
+		public var mcSelectionTracker : W3ListSelectionTracker;
 		
 		private var _textValue:String;
 
@@ -146,6 +154,10 @@ package red.game.witcher3.tooltips
 				tfCurrentLevelDescription.height = tfCurrentLevelDescription.textHeight + CommonConstants.SAFE_TEXT_PADDING;
 				curHeight += tfCurrentLevelDescription.height + TEXT_PADDING;
 			}
+			else
+			{
+				tfCurrentLevelDescription.htmlText = "";
+			}
 			if (_data.nextLevelDescription)
 			{
 				tfNextLevelDescription.y = curHeight;
@@ -157,6 +169,39 @@ package red.game.witcher3.tooltips
 				}
 				tfNextLevelDescription.height = tfNextLevelDescription.textHeight + CommonConstants.SAFE_TEXT_PADDING;
 				curHeight += tfNextLevelDescription.height + TEXT_PADDING;
+			}
+			else
+			{
+				tfNextLevelDescription.htmlText = "";
+			}
+
+			if(_data.hasOwnProperty("totalLevels") && _data.totalLevels > 0)
+			{
+				mcLeftPCButton.visible = true;
+				mcRightPCButton.visible = true;
+				mcSelectionTracker.visible = true;
+
+				mcSelectionTracker.setupIndicatorsList();
+				mcSelectionTracker.numElements = _data.totalLevels;
+
+				var centerX : Number = mcBackground.width / 2;
+
+				mcSelectionTracker.x = centerX - mcSelectionTracker.getVisibleWidth() / 2;
+				mcLeftPCButton.x = mcSelectionTracker.x - 11; //11 is offset in Flash
+				mcRightPCButton.x = mcSelectionTracker.x + mcSelectionTracker.getVisibleWidth() + 12; //12 is offset in flash
+
+				mcSelectionTracker.y = curHeight + SKILL_OFFSET;
+				mcLeftPCButton.y = mcRightPCButton.y = curHeight - 28 + SKILL_OFFSET; //28 is offset between selectiontracker and buttons in flash
+
+				mcSelectionTracker.selectedIndex = _data.sentLevel - 1;
+
+				curHeight += 40;
+			}
+			else
+			{
+				mcLeftPCButton.visible = false;
+				mcRightPCButton.visible = false;
+				mcSelectionTracker.visible = false;
 			}
 			
 			mcBackground.gotoAndStop("solid");

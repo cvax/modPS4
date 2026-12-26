@@ -327,6 +327,7 @@ package red.game.witcher3.menus.character_menu
 		
 		override protected function setSubData(index:int, data:Array):void
 		{
+			var i : int;
 			/*for(i = 0; i < data.length; i++)
 			{
 				var obj : Object = data[i] as Object;
@@ -336,6 +337,15 @@ package red.game.witcher3.menus.character_menu
 					trace("JIFIX", i, key, obj[key]);
 				}
 			}*/
+
+			if(lastUpdatedSubDataIndex != -1 && index != lastUpdatedSubDataIndex)
+			{
+				for (i = 0; i < data.length; ++i)
+				{
+					//sanitize away the other tab animation
+					data[i].playUpgradeAnimation = false;
+				}
+			}
 
 			super.setSubData(index, data);
 			
@@ -348,7 +358,7 @@ package red.game.witcher3.menus.character_menu
 			if (index != TabIndex_Mutagens)
 			{
 				var currentData:Object;
-				for (var i : int = 0; i < data.length; ++i)
+				for (i = 0; i < data.length; ++i)
 				{
 					currentData = data[i];
 					

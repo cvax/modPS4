@@ -80,9 +80,10 @@ package red.game.witcher3.menus.startup_experience
             mAcceptAllHoldTriggered = false;
             mRejectAllHoldTriggered = false;
             mcInputFeedbackPanel.focusable = false;
+            mcInputFeedbackPanel.clickable = false;
             mcInputFeedbackPanel.appendButton( BUTTON_CUSTOMIZE, NavigationCode.GAMEPAD_LSTICK_SCROLL, -1, "[[panel_button_customize]]", true );
-            mcInputFeedbackPanel.appendHoldButton( BUTTON_REJECT_ALL, NavigationCode.GAMEPAD_X, KeyCode.ESCAPE, "[[startup_telemetry_reject_all]]", true, 300 );
-            mcInputFeedbackPanel.appendHoldButton( BUTTON_CONSENT_ALL, NavigationCode.GAMEPAD_A, KeyCode.E, "[[startup_telemetry_consent_all]]", true, 300 );
+            mcInputFeedbackPanel.appendHoldButton( BUTTON_REJECT_ALL, NavigationCode.GAMEPAD_X, KeyCode.ESCAPE, "[[startup_telemetry_reject_all]]", true, 500 );
+            mcInputFeedbackPanel.appendHoldButton( BUTTON_CONSENT_ALL, NavigationCode.GAMEPAD_A, KeyCode.E, "[[startup_telemetry_consent_all]]", true, 500 );
         }
 
         public function setData( data : Object ) : void
@@ -110,6 +111,11 @@ package red.game.witcher3.menus.startup_experience
             mcConsentListItem2.m_slider.addEventListener( SliderEvent.VALUE_CHANGE, onSliderValueChange, false, 0, true );
             mcConsentListItem3.m_slider.addEventListener( SliderEvent.VALUE_CHANGE, onSliderValueChange, false, 0, true );
             mcConsentListItem4.m_slider.addEventListener( SliderEvent.VALUE_CHANGE, onSliderValueChange, false, 0, true );
+
+            mcConsentListItem1.ChangeToToggleSlider();
+            mcConsentListItem2.ChangeToToggleSlider();
+            mcConsentListItem3.ChangeToToggleSlider();
+            mcConsentListItem4.ChangeToToggleSlider();
         }
 
         private function onLinkClickOrTap( event : Event ) : void 

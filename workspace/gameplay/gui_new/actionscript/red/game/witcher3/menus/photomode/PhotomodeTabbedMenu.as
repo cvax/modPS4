@@ -25,38 +25,47 @@ package red.game.witcher3.menus.photomode
 	import red.game.witcher3.utils.CommonUtils;
 	import red.game.witcher3.constants.EInputDeviceType;
 	import flash.events.Event;
+	import scaleform.clik.controls.ScrollBar
 	
 	public class PhotomodeTabbedMenu extends UIComponent
 	{
 		public var m_buttonBar : ButtonBar;
 		public var m_content : W3ScrollingList;
+		public var m_scrollBar : ScrollBar;
 
 		private var m_bigTabBar : PhotomodeTabRenderer;
-		
+
 		public var m_contentItem1 : PhotomodeMenuElement;
 		public var m_contentItem2 : PhotomodeMenuElement;
 		public var m_contentItem3 : PhotomodeMenuElement;
 		public var m_contentItem4 : PhotomodeMenuElement;
 		public var m_contentItem5 : PhotomodeMenuElement;
-		public var m_contentItem6 : PhotomodeMenuElement;
 
-		// public var mc_tabbedBackground : MovieClip;
+		public var m_isActiveMenu : Boolean;
 
+		private var m_targetIndex : int;
 		private var m_cachedData : DataProvider;
+
+		public function PhotomodeTabbedMenu() 
+		{
+			super();
+            m_scrollBar.visible = false;
+			m_isActiveMenu = true;
+        }
 		
 		override protected function configUI():void
 		{
 			super.configUI();
-			
+			 m_scrollBar.visible = false;
 			m_content.dataProvider = new DataProvider();
-			m_content.removeEventListener(InputEvent.INPUT, m_content.handleInput);	
+			m_content.removeEventListener(InputEvent.INPUT, m_content.handleInput);
 			
-			m_buttonBar.addEventListener(IndexEvent.INDEX_CHANGE, onTabChange);		
+			m_buttonBar.addEventListener(IndexEvent.INDEX_CHANGE, onTabChange);
 			
 			this.removeEventListener(InputEvent.INPUT, handleInput);
 			stage.addEventListener(InputEvent.INPUT, handleInput, false, 0, true);
 			dispatchEvent( new GameEvent( GameEvent.REGISTER, "photomode.override.elements", [onOverrideElements] ) );
-			m_content.scrollBar.addEventListener( Event.SCROLL, handleScroll, false, 1, true) ;
+			m_scrollBar.addEventListener( Event.SCROLL, handleScroll, false, 1, true) ;
 
 			m_contentItem1.addEventListener("PM_ELEM_SETDATA", handleContentItemChanged);
 
@@ -69,7 +78,7 @@ package red.game.witcher3.menus.photomode
 		public function onUpdateParam( param : Object ):void 
 		{
 			var elems:* = 
-			([m_contentItem1, m_contentItem2, m_contentItem3, m_contentItem4, m_contentItem5, m_contentItem6]);
+			([m_contentItem1, m_contentItem2, m_contentItem3, m_contentItem4, m_contentItem5]);
 
 
 			var id : uint = param.id;
@@ -91,19 +100,19 @@ package red.game.witcher3.menus.photomode
 							elemData.sliderData.currentValue = value;
 						}
 					}
-					else 
+					else
 					{
 						if(elemData.data.args.id == id) 
 						{
 						}
-					}					
+					}
 				}
-			}		
+			}
 
 			// call photomode element param update because we removed the individual key listener
 			for(var z : int = 0; z < elems.length; z++) {
 				if(elems[z]) //it can be uninited
-					elems[z].onUpdateParam(param);			
+					elems[z].onUpdateParam(param);
 			}
 			//m_slider.value = value;
 		}
@@ -120,7 +129,7 @@ package red.game.witcher3.menus.photomode
 		public function onOverrideElement(data:Object):void
 		{
 			var item : Object = data.item;
-			var dataObj : Object = { data: item }; 
+			var dataObj : Object = { data: item };
 			var id : uint = data.id;
 
 			if(item.rendererType == "slider" || item.rendererType == "selector" || item.rendererType == "colorSlider") {
@@ -139,7 +148,7 @@ package red.game.witcher3.menus.photomode
 					
 					if(elemData.data.rendererType == "slider" || elemData.data.rendererType == "selector" || elemData.data.rendererType == "colorSlider"  ) 
 					{
-						if(elemData.sliderData.id == id) 
+						if(elemData.sliderData.id == id)
 						{
 							tabModel.data[j] = dataObj;
 							break;
@@ -156,13 +165,14 @@ package red.game.witcher3.menus.photomode
 				}
 			}
 		}
-		
+
 		public function setTabs(data:DataProvider):void
 		{
 			var totalWidth = 800;
 			var tabCount = data.length;
 
-			if(tabCount > 0 && !m_bigTabBar) {
+			if(tabCount > 0 && !m_bigTabBar)
+			{
 				m_buttonBar.buttonWidth = totalWidth / tabCount;
 				var classRef:Class = getDefinitionByName("PhotomodeTabRendererBig") as Class;
 				m_bigTabBar = new classRef() as PhotomodeTabRenderer;
@@ -194,7 +204,7 @@ package red.game.witcher3.menus.photomode
 				menu.removeHintArea("saver");
 			}
 		}
-		
+
 		private function analyzeCurrentTabForHints():void
 		{
 			removeTabHints();
@@ -239,7 +249,7 @@ package red.game.witcher3.menus.photomode
 			m_buttonBar.validateNow();
 			m_buttonBar.selectedIndex = previousSelectedTab;
 			m_buttonBar.validateNow();
-			
+
 			//and this is to restore the last selected element to make it feel seemless
 			m_content.selectedIndex = previousSelectedElement;
 			m_content.scrollPosition = previousScrollPosition;
@@ -251,9 +261,9 @@ package red.game.witcher3.menus.photomode
 		{
 			if (event.data == null)
 				return;
-			
+
 			var dataProvider = event.data.data as IDataProvider;
-			
+
 			if (dataProvider == null)
 				return;
 
@@ -307,59 +317,36 @@ package red.game.witcher3.menus.photomode
 
 			menu.swapLockCamera();
 		}
-
-		private var execCameraTimeoutValid : Boolean = false;
-		private var execCameraTimeoutId : uint = 0;
-		private function handleLockCamera(event:InputEvent):void
-		{
-			var details:InputDetails = event.details;
-
-			var keyDown:Boolean = details.value == InputValue.KEY_DOWN;
-			var keyHold:Boolean = details.value == InputValue.KEY_HOLD; 
-			var keyUp:Boolean = details.value == InputValue.KEY_UP; 
-
-			if(keyDown)
-			{
-				m_lockHeld = true;
-				m_holdTime = getTimer();
-				execCameraTimeoutId = setTimeout(executeLockCamera, HOLD_NEEDED);
-				execCameraTimeoutValid = true;
-			}
-			else if (keyUp)
-			{
-				m_lockHeld = false;
-				if(execCameraTimeoutValid) 
-				{
-					clearTimeout(execCameraTimeoutId);
-					execCameraTimeoutValid = false;
-				}
-			}
-		}
 		
 		public override function handleInput(event:InputEvent):void 
 		{
 			var details:InputDetails = event.details;
 			
-			var keyDown:Boolean = details.value == InputValue.KEY_DOWN || details.value == InputValue.KEY_HOLD; //#B should be also hold here
+			var keyDown:Boolean = details.value == InputValue.KEY_DOWN;
 			var isSwitchPlatform : Boolean = InputManager.getInstance().isSwitchPlatform();
 			var isSwitch2Mouser:Boolean = InputManager.getInstance().gamepadType == EInputDeviceType.IDT_Switch2_Mouser;
-				
-			//this needs to check for keyup and keydown too
-			if(details.code == KeyCode.T ||
-				(isSwitchPlatform && details.navEquivalent == NavigationCode.GAMEPAD_X) ||		// X on switch
-				(!isSwitchPlatform && details.navEquivalent == NavigationCode.GAMEPAD_Y))		// Y on other platforms
-			{
-				handleLockCamera(event);
-			}
 
-			if(!visible || (parent && !parent.visible))
+			//if(!visible || (parent && !parent.visible))
+			//return;
+
+			if (!m_isActiveMenu)
 				return;
-			
+
 			var validButtonPressed : Boolean = true;
 
+			//this needs to check for keyup and keydown too
 			if(keyDown)
 			{
-				switch (details.code) 
+				if(details.code == KeyCode.T ||
+					(isSwitchPlatform && details.navEquivalent == NavigationCode.GAMEPAD_X) ||		// X on switch
+					(!isSwitchPlatform && details.navEquivalent == NavigationCode.GAMEPAD_Y))		// Y on other platforms
+				{
+					executeLockCamera();
+					event.handled = true;
+				}
+
+				//menu navigation
+				switch (details.code)
 				{
 				case KeyCode.Q:
 				case KeyCode.PAD_LEFT_SHOULDER:
@@ -376,20 +363,20 @@ package red.game.witcher3.menus.photomode
 					}
 					break;
 				case KeyCode.PAD_DIGIT_DOWN:
-					m_content.selectedIndex = m_content.selectedIndex == m_content.dataProvider.length - 1 ? m_content.selectedIndex : m_content.selectedIndex + 1;
+						navigateOnList(true);
 					break;
 				case KeyCode.DOWN:
 					if (InputManager.getInstance().isGamepad())
 						break;
-					m_content.selectedIndex = m_content.selectedIndex == m_content.dataProvider.length - 1 ? m_content.selectedIndex : m_content.selectedIndex + 1;
+					navigateOnList(true);
 					break;
 				case KeyCode.PAD_DIGIT_UP:
-					m_content.selectedIndex = m_content.selectedIndex == 0 ? 0 : m_content.selectedIndex - 1;
+					navigateOnList(false);
 					break;
 				case KeyCode.UP:
 					if (InputManager.getInstance().isGamepad())
 						break;
-					m_content.selectedIndex = m_content.selectedIndex == 0 ? 0 : m_content.selectedIndex - 1;
+					navigateOnList(false);
 					break;
 				default:
 					validButtonPressed = false;
@@ -404,12 +391,94 @@ package red.game.witcher3.menus.photomode
 			}
 		}
 
+		public function navigateOnList(down : Boolean)
+		{	
+			m_targetIndex = m_content.selectedIndex;
+
+			if(down)
+			{
+				if (m_targetIndex == m_content.dataProvider.length - 1)
+				{
+					m_targetIndex = 0;
+				}
+				else
+				{
+					m_targetIndex += 1;
+					m_targetIndex = checkUntilEnabled(down);
+				}
+			}
+			else
+			{
+				if (m_targetIndex == 0)
+				{
+					m_targetIndex = m_content.dataProvider.length - 1;
+				}
+				else
+				{
+					m_targetIndex -= 1 ;
+					m_targetIndex = checkUntilEnabled(down);
+				}
+			}
+			m_content.selectedIndex = m_targetIndex;
+		}
+
+		public function checkUntilEnabled(down : Boolean) : int
+		{	
+			if(checkElementDisabled(m_targetIndex))
+			{
+				if(down)
+				{
+					if (m_targetIndex == m_content.dataProvider.length - 1)
+					{
+						//we are good at end
+						return m_targetIndex;
+					}
+					else
+					{
+						m_targetIndex += 1;
+						m_targetIndex = checkUntilEnabled(down);
+					}
+				}
+				else
+				{
+					if (m_content.selectedIndex == 0)
+					{
+						//we are good at start
+						return m_targetIndex;
+					}
+					else
+					{
+						m_targetIndex -= 1 ;
+						m_targetIndex = checkUntilEnabled(down);
+					}
+				}
+			}
+			else
+			{
+				return m_targetIndex;
+			}
+
+			return m_targetIndex;
+		}
+
+		public function checkElementDisabled(targetIndex :int ) : Boolean 
+		{
+			var data : DataProvider = m_content.dataProvider as DataProvider;
+	
+			if(data)
+			{
+				return data[targetIndex].data.disabled;
+			}
+
+			return false;
+		}
+
 		private function handleScroll(e:Event) : void
 		{
 			setAllowValueChangeEvents(false);
 			m_content.validateNow();
 			setTimeout(repositonElements, 1)
-		}		
+		}
 
 		private function handleContentItemChanged(e:Event):void
 		{

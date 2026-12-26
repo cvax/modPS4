@@ -39,7 +39,7 @@
 		public var m_tabbedMenu : PhotomodeTabbedMenu;
 		public var mc_characterListMenu : PhotomodeCharacterList;
 		public var mc_propListMenu : PhotomodePropList;
-		public var mc_lightListMenu : PhotomodeLightList;
+		//public var mc_lightListMenu : PhotomodeLightList;
 
 		public var m_bottomAnchor : MovieClip;
 		public var m_leftAnchor : MovieClip;
@@ -74,25 +74,28 @@
 
 		private var m_leftMouseLastTarget : MovieClip;
 		private var m_rightMouseLastTarget : MovieClip;
+		private var m_mouseHoverLastTarget : MovieClip;
 
 		private var m_isBackgroundDragged : Boolean = false;
+		private var m_isBackgroundHovered : Boolean = false;
 
 		private var m_currentPhotomodeState : int;
 		private var m_isUIHidden : Boolean;
 		private var m_isCharacterHighlightVisible : Boolean;
-		private var m_isRuleOfThirdsVisible : Boolean = true;
+		private var m_isRuleOfThirdsVisible : Boolean = false;
 
 		public function PhotomodeMenu() 
-		{			
+		{
 			_disableShowAnimation = true;
 			m_bottomHints = new Vector.<InputFeedbackButton>;
 			m_leftHints = new Vector.<InputFeedbackButton>; 
-			
+
 			super();
 			_restrictDirectClosing = true;
 
 			m_tlBlackBar.visible = false;
 			m_brBlackBar.visible = false;
+			m_thirdsLines.visible = false;
 
 			m_tlBlackBar.width = 0;
 			m_tlBlackBar.height = 0;
@@ -102,7 +105,9 @@
 			m_notification.visible = false;
 			m_leftAnchor.visible = false;
 			m_bottomAnchor.visible = false;
-			
+			m_thirdsLines.visible = false;
+			m_screenshotArea.visible = false;
+
 			updatePhotoModeState(0);
 
 			///////
@@ -113,24 +118,24 @@
 			*/
 			///////
 		}
-		
+
 		override protected function get menuName():String
 		{
 			return "PhotomodeMenu";
 		}
-		
+
 		override protected function configUI():void
 		{
 			super.configUI();	
-			
+
 			dispatchEvent( new GameEvent( GameEvent.REGISTER, "photomode.tabs", [fillTabbedMenu] ) );
 			dispatchEvent( new GameEvent( GameEvent.CALL, "OnConfigUI" ) );
-			
+
 			this.visible = true;
 			m_notification.visible = false;
 			m_leftAnchor.visible = false;
 			m_bottomAnchor.visible = false;
-			
+
 			//free camera is allowed because camera is not locked at the beginning
 			m_allowedAreas.push("freeCamera");
 			initHints();
@@ -142,43 +147,47 @@
 
 			addEventListener(MouseEvent.MOUSE_DOWN, onAnyMouseDown);
 			addEventListener(MouseEvent.MOUSE_UP, onAnyMouseUp);
+			addEventListener(MouseEvent.MOUSE_OVER, onAnyMouseOver);
+			addEventListener(MouseEvent.MOUSE_OUT, onAnyMouseOut);
 
 			InputManager.getInstance().addEventListener(ControllerChangeEvent.CONTROLLER_CHANGE, handleControllerChange, false, 0, true);
 			mcCharHighlight.visible = false;
-
-		}	
+		}
 
 		public function /*WS*/ updatePhotoModeState(state : int)
-		{	
+		{
 			m_currentPhotomodeState = state;
 			m_tabbedMenu.visible = false;
-			//m_tabbedMenu.onThisList = false;
-			mc_characterListMenu.visible = false;
-			mc_characterListMenu.onThisList = false;
-		 	mc_propListMenu.visible = false;
-		 	mc_propListMenu.onThisList = false;
-		 	mc_lightListMenu.visible = false;
-		 	//mc_lightListMenu.onThisList = false;
+			m_tabbedMenu.m_isActiveMenu = false;
 
-			switch (state) 
+			mc_characterListMenu.visible = false;
+			mc_characterListMenu.listActive = false;
+
+		 	mc_propListMenu.visible = false;
+		 	mc_propListMenu.listActive = false;
+
+		 	//mc_lightListMenu.visible = false;
+		 	//mc_lightListMenu.listActive = false;
+
+			switch (state)
 			{
 				case 0:
 					m_tabbedMenu.visible = true;
-					//m_tabbedMenu.onThisList = true;
+					m_tabbedMenu.m_isActiveMenu = true;
 					return;
 				case 1:
 					mc_characterListMenu.visible = true;
-					mc_characterListMenu.onThisList = true;
+					mc_characterListMenu.listActive = true;
 					return;
 				case 2:
 					mc_propListMenu.visible = true;
-					mc_propListMenu.onThisList = true;
+					mc_propListMenu.listActive = true;
 					return;
 				case 3:
-					mc_lightListMenu.visible = true;
-					//mc_lightListMenu.onThisList = true;
+					//mc_lightListMenu.visible = true;
+					//mc_lightListMenu.listActive = true;
 					return;
-			}			
+			}
 		}
 
 		private function handleControllerChange(event:ControllerChangeEvent)
@@ -187,7 +196,7 @@
 
 			initHints();
 
-			dispatchEvent( new GameEvent( GameEvent.CALL, "OnRequestCursor", [isMouse] ) );
+			dispatchEvent( new GameEvent( GameEvent.CALL, "OnRequestCursor", [isMouse && !m_isUIHidden] ) );
 			//With controller we should be able to move camera all the time, except if its fully locked
 			dispatchEvent( new GameEvent( GameEvent.CALL, "OnSetCameraDraggable", [isCameraDraggable()] ) );
 		}
@@ -257,12 +266,36 @@
 
 			if (isBackgroundDraggedLetGo)
 			{
-				dispatchEvent( new GameEvent( GameEvent.CALL, "OnRequestCursor", [true] ) );
+				dispatchEvent( new GameEvent( GameEvent.CALL, "OnRequestCursor", [!m_isUIHidden] ) );
 				dispatchEvent( new GameEvent( GameEvent.CALL, "OnRequestResetCursorPos", [true] ) );
 				dispatchEvent( new GameEvent( GameEvent.CALL, "OnSetCameraDraggable", [isCameraDraggable()] ) );
 			}
 		}
-		
+
+		private function onAnyMouseOver(e:MouseEvent)
+		{
+			var superMouseEvent : MouseEventEx = e as MouseEventEx;
+			m_mouseHoverLastTarget = e.target as MovieClip;
+
+			if (m_mouseHoverLastTarget == m_background && !m_isBackgroundHovered)
+			{
+				m_isBackgroundHovered = true;
+				dispatchEvent( new GameEvent( GameEvent.CALL, "OnSetMouseScrollEnabled", [true] ) );
+			}
+		}
+
+		private function onAnyMouseOut(e:MouseEvent)
+		{
+			var superMouseEvent : MouseEventEx = e as MouseEventEx;
+			m_mouseHoverLastTarget = null;
+
+			if (m_isBackgroundHovered)
+			{
+				dispatchEvent( new GameEvent( GameEvent.CALL, "OnSetMouseScrollEnabled", [false] ) );
+				m_isBackgroundHovered = false;
+			}
+		}
+
 		// created for calling from .ws scripts
 		public function fillTabbedMenu(obj : Object) : void
 		{
@@ -275,10 +308,10 @@
 				tabModel.data = toDataProvider(tab.data);
 				tabModel.tabId = tab.tabId;
 				tabModel.totalTabs = obj.tabs.length;
-				
+
 				rootDataProvider.push(tabModel);
 			}
-			
+
 			m_tabbedMenu.setTabs(rootDataProvider);
 		}
 		
@@ -291,20 +324,7 @@
 		
 		public function setCurrentFrameScale(vScale : Number , hScale : Number):void 
 		{
-			var screenCenterX = stage.width / 2;
-			var screenCenterY = stage.height / 2;
 			
-			m_leftAnchor.x = screenCenterX - hScale * (screenCenterX - m_leftAnchor.x);
-			m_leftAnchor.y = screenCenterY - vScale * (screenCenterY - m_leftAnchor.y);
-			
-			m_bottomAnchor.x = screenCenterX - hScale * (screenCenterX - m_bottomAnchor.x);
-			m_bottomAnchor.y = screenCenterY - vScale * (screenCenterY - m_bottomAnchor.y);
-			
-			m_tabbedMenu.x = screenCenterX - hScale * (screenCenterX - m_tabbedMenu.x - m_tabbedMenu.width) - m_tabbedMenu.width;
-			m_tabbedMenu.y = screenCenterY - hScale * (screenCenterY - m_tabbedMenu.y - m_tabbedMenu.height) - m_tabbedMenu.height;
-			
-			m_tabbedMenu.invalidate();
-			initHints();
 		}
 
 		private function setCameraDraggable():void
@@ -440,14 +460,14 @@
 				}
 			}
 		}
-		
+
 		private function toDataProvider(tabData:Array):DataProvider 
 		{
 			var dataProvider : DataProvider = new DataProvider;
 			
 			for each(var item : Object in tabData)
 			{
-				var dataObj : Object = { data: item }; 
+				var dataObj : Object = { data: item };
 
 				if(item.rendererType == "slider" || item.rendererType == "selector" || item.rendererType == "colorSlider") {
 					var sliderModel : PhotomodeSliderDataModel = new PhotomodeSliderDataModel();
@@ -456,13 +476,14 @@
 				}
 				dataProvider.push(dataObj);
 			}
-			
+
 			return dataProvider;
 		}
 
 		public function ChangeHidePhotomodeUI()
 		{
 			m_isUIHidden = ! m_isUIHidden;
+			dispatchEvent(new GameEvent(GameEvent.CALL, 'OnHideUIChanged', [m_isUIHidden]));
 
 			switch (m_currentPhotomodeState)
 			{
@@ -476,7 +497,7 @@
 					mc_propListMenu.visible = !m_isUIHidden;
 					break;
 				case 3:
-					mc_lightListMenu.visible = !m_isUIHidden;
+					//mc_lightListMenu.visible = !m_isUIHidden;
 					break;
 			}
 			mcCharHighlight.visible = m_isCharacterHighlightVisible && !m_isUIHidden;
@@ -513,23 +534,21 @@
 				initHints();
 		}
 
-		private static const HOLD_CHECK_INTERVAL : Number = 25;
-		private function handleLockCameraHold(button: InputFeedbackButton):void
-		{
-			var pct : Number = m_tabbedMenu.getLockPercentage();
+		// private static const HOLD_CHECK_INTERVAL : Number = 25;
+		// private function handleLockCameraHold(button: InputFeedbackButton):void
+		// {
+		// 	var pct : Number = m_tabbedMenu.getLockPercentage();
 
-			if(!_inputMgr.isGamepad() && button.mcKeyboardIcon)
-				button.mcKeyboardIcon.setFill(int(pct));
-			else if (_inputMgr.isGamepad())
-			{
-				button.UpdateHoldAnimationWithPercentage(pct/100);
-			}
+		// 	if(!_inputMgr.isGamepad() && button.mcKeyboardIcon)
+		// 		button.mcKeyboardIcon.setFill(int(pct));
+		// 	else if (_inputMgr.isGamepad())
+		// 	{
+		// 		button.UpdateHoldAnimationWithPercentage(pct/100);
+		// 	}
+		// 	if(button)
+		// 		setTimeout(handleLockCameraHold, HOLD_CHECK_INTERVAL, button);
+		// }
 
-			
-			if(button)
-				setTimeout(handleLockCameraHold, HOLD_CHECK_INTERVAL, button);
-		}
-		
 		private function initBottomHints():int
 		{
 			var isSwitchPlatform : Boolean = _inputMgr.isSwitchPlatform();
@@ -539,8 +558,8 @@
 			var hintMaxHeight:int;
 
 			var bottomHintsModels : Array = [
-				{ txt: "[[photomode_lock_camera]]", gpCode: isSwitchPlatform ? NavigationCode.GAMEPAD_X : NavigationCode.GAMEPAD_Y, kbCode: KeyCode.T, area: "freeCamera", hold: handleLockCameraHold, holdDuration : 1000 },
-				{ txt: "[[photomode_unlock_camera]]", gpCode: isSwitchPlatform ? NavigationCode.GAMEPAD_X : NavigationCode.GAMEPAD_Y, kbCode: KeyCode.T, area: "lockedCamera", hold: handleLockCameraHold, holdDuration: 1000 },
+				{ txt: "[[photomode_lock_camera]]", gpCode: isSwitchPlatform ? NavigationCode.GAMEPAD_X : NavigationCode.GAMEPAD_Y, kbCode: KeyCode.T, area: "freeCamera"},
+				{ txt: "[[photomode_unlock_camera]]", gpCode: isSwitchPlatform ? NavigationCode.GAMEPAD_X : NavigationCode.GAMEPAD_Y, kbCode: KeyCode.T, area: "lockedCamera"},
 				{ txt: "[[photomode_navigation_previous_tab]]", gpCode: isSwitch2Mouser ? NavigationCode.INVALID : NavigationCode.GAMEPAD_L1, kbCode: KeyCode.Q },
 				{ txt: "[[photomode_navigation_next_tab]]", gpCode: isSwitch2Mouser ? NavigationCode.INVALID : NavigationCode.GAMEPAD_R1, kbCode: KeyCode.E },
 				{ txt: "[[photomode_navigation_take_screenshot]]", gpCode: ( _inputMgr.getPlatform() == PlatformType.PLATFORM_PC || _inputMgr.getPlatform() == PlatformType.PLATFORM_PC_GDK ) ? NavigationCode.GAMEPAD_START : 
@@ -555,7 +574,7 @@
 					&& (!obj.hasOwnProperty("area") || m_allowedAreas.indexOf(obj.area) != -1); 
 			};
 			bottomHintsModels = bottomHintsModels.filter(predicate);
-			
+
 			// Remove existing hints
 			if( isSwitchPlatform ) //<-- since kbm backgrounds did not show, and it was fine on controller
 				{
@@ -570,7 +589,7 @@
 			}
 
 			m_bottomHints.length = bottomHintsModels.length;
-			
+
 			var padding : uint = 20;
 			var xOffset : int = 0;
 			// bottomHintsModels.reverse();
@@ -581,7 +600,7 @@
 				var model : Object =  bottomHintsModels[i];
 				var hint : InputFeedbackButton = m_bottomHints[i];
 				
-				if (hint == null)	
+				if (hint == null)
 				{
 					m_bottomHints[i] = new ClassRef() as InputFeedbackButton
 					hint = m_bottomHints[i];
@@ -593,7 +612,7 @@
 						hint.holdDuration = model["holdDuration"];
 					}
 				}
-					
+
 				hint.label = model.txt;
 				hint.setDataFromStage(model.gpCode, model.kbCode);
 				hint.clickable = false;
@@ -618,7 +637,7 @@
 			var isSwitchPlatform : Boolean = _inputMgr.isSwitchPlatform();
 			var isSwitch2Mouser : Boolean = _inputMgr.gamepadType == EInputDeviceType.IDT_Switch2_Mouser;
 			var ClassRef:Class = getDefinitionByName("HintButtonRef") as Class;
-			
+
 			var leftHintsModels : Array = [
 				[ 
 					{ txt: "", gpCode: NavigationCode.GAMEPAD_L3, kbCode: KeyCode.LEFT_MOUSE, area: "freeCamera" },
@@ -626,10 +645,10 @@
 					{ txt: "", gpCode: NavigationCode.INVALID, kbCode: KeyCode.A, area: "freeCamera" },
 					{ txt: "", gpCode: NavigationCode.INVALID, kbCode: KeyCode.S, area: "freeCamera" },
 					{ txt: "[[photomode_hints_move_camera]]", gpCode: NavigationCode.INVALID, kbCode: KeyCode.D, area: "freeCamera" } 
-				],			
+				],
 				[ 
 					{ txt: "[[photomode_hints_rotate_camera]]", gpCode: isSwitch2Mouser ? NavigationCode.GAMEPAD_R2 : NavigationCode.GAMEPAD_R3, kbCode: KeyCode.RIGHT_MOUSE, area: "freeCamera" } 
-				],		
+				],
 				[
 					{ txt: "[[photomode_hints_camera_distance]]", gpCode: NavigationCode.INVALID, kbCode: KeyCode.MOUSE_SCROLL, area: "freeCamera" }
 				],
@@ -652,7 +671,7 @@
 					{ txt: "[[photomode_hints_save_slot]]", gpCode: NavigationCode.GAMEPAD_A, kbCode: KeyCode.ENTER, area: "saver" }
 				]
 			];
-			
+
 			var leftHintsButtonCount : uint = 0;
 			var predicate = function (obj:Object) 
 			{
@@ -660,26 +679,25 @@
 					|| (!_inputMgr.isGamepad() && obj.kbCode != KeyCode.INVALID))
 					&& (!obj.hasOwnProperty("area") || m_allowedAreas.indexOf(obj.area) != -1); 
 			};
-			
+
 			for (var i : int = 0; i < leftHintsModels.length; i++)
 			{
 				var filteredArray : Array = leftHintsModels[i].filter(predicate);
-				
-				
+
 				if (filteredArray.length == 0)
 				{
 					leftHintsModels[i] = filteredArray;
 					continue;
 				}
-				
+
 				leftHintsButtonCount += filteredArray.length;
 				filteredArray[filteredArray.length - 1].txt = leftHintsModels[i][leftHintsModels[i].length - 1].txt;
 				leftHintsModels[i] = filteredArray;
 			}
-			
+
 			if(m_leftHints.length < leftHintsButtonCount)
 				m_leftHints.length = leftHintsButtonCount;
-			
+
 			leftHintsModels.reverse();
 
 			var xOffset : uint = 0;
@@ -696,31 +714,31 @@
 				{
 					model = leftHintsModels[i][j];
 					hint = m_leftHints[cur];
-									
-					if (hint == null)	
+
+					if (hint == null)
 					{
 						hint = m_leftHints[cur] = new ClassRef() as InputFeedbackButton;
 						this.addChild(hint);
 					}
-									
+
 					hint.label = model.txt;
 					hint.clickable = false;
 					hint.visible = m_leftHintsVisible;
 					hint.setDataFromStage(model.gpCode, model.kbCode);
 					hint.validateNow();
-					
+
 					if (hintMaxHeight < hint.height)
 						hintMaxHeight = hint.height;
-					
+
 					hint.x = m_leftAnchor.x + xOffset;
 					hint.y = m_leftAnchor.y - yOffset - hint.height / 2;
-					
+
 					xOffset += hint.getOccupiedWidth();
-					
+
 					cur++;
 				}
-				
-				yOffset += hintMaxHeight * 0.75;	
+
+				yOffset += hintMaxHeight * 0.75;
 			}
 			
 			for (; cur < m_leftHints.length; cur++)
@@ -743,29 +761,27 @@
 		{
 			m_thirdsLines.SetFullscreenAspectRatio(width,height);
 
-			var asp : String = m_thirdsLines.GetAspectRatioString(width,height);
-			switch(asp)
+			var aspect:Number = width / height;	
+			top = 0;
+			bottom = 1080;
+			left = 0;
+			right = 1920;
+			
+			if (aspect < 16/9)
 			{
-				default:
-				case "16:9":
-					top = 0;
-					left = 0;
-					bottom = 1080;
-					right = 1920;
-					break;
-				case "4:3":
-					top = -180;
-					left = 0;
-					bottom = 1260;
-					right = 1920;
-					break;
-				case "21:9":
-					top = 0;
-					left = -300;
-					bottom = 1080;
-					right = 2220;
-					break;
-
+				// Extend vertically
+				top = 0 - (1920 / aspect - 1080) / 2;
+				bottom = 1080 + (1920 / aspect - 1080) / 2;
+			}
+			else if (aspect > 16/9)
+			{
+				// Extend horizontally
+				left = (1920 - 1080 * aspect) / 2;
+				right = 1920 + (1080 * aspect - 1920) / 2;
+			}
+			if(!m_isUIHidden)
+			{
+				m_thirdsLines.visible = m_isRuleOfThirdsVisible;
 			}
 		}
 
@@ -812,11 +828,13 @@
 
 			if(m_cameraLocked)
 			{
+				m_screenshotArea.gotoAndStop("lock");
 				removeHintArea("freeCamera", false);
 				addHintArea("lockedCamera");
 			}
 			else
 			{
+				m_screenshotArea.gotoAndStop("normal");
 				addHintArea("freeCamera", false);
 				removeHintArea("lockedCamera");
 			}
@@ -839,6 +857,7 @@
 		{
 			var screenWidth : Number = (right - left);
 			var screenHeight : Number = (bottom - top);
+			var aspect:Number = width / height;	
 
 			m_thirdsLines.SetLinesAspectRatio(width, height);
 
@@ -869,20 +888,60 @@
 			m_brBlackBar.x = right;
 			m_brBlackBar.y = bottom;
 
-			if(recalcX != left) {
-				m_brBlackBar.width = m_tlBlackBar.width = recalcX - left;
+			var epsilon:Number = 3.0;
+
+			var horizontalBars:Boolean = (screenWidth - recalcWidth) > epsilon;
+			var verticalBars:Boolean = (screenHeight - recalcHeight) > epsilon;
+
+			if (horizontalBars)
+			{
+				m_brBlackBar.width = m_tlBlackBar.width = (screenWidth - recalcWidth) / 2;
 				m_brBlackBar.height = m_tlBlackBar.height = screenHeight;
 			}
-			else if (recalcY != top)
+			else if (verticalBars)
 			{
 				m_brBlackBar.width = m_tlBlackBar.width = screenWidth;
-				m_brBlackBar.height = m_tlBlackBar.height = recalcY - top;
+				m_brBlackBar.height = m_tlBlackBar.height = (screenHeight - recalcHeight) / 2;
 			}
 			else
 			{
 				m_brBlackBar.width = m_brBlackBar.height = 0;
 				m_tlBlackBar.width = m_tlBlackBar.height = 0;
 			}
+
+			if(!m_isUIHidden)
+			{
+				m_screenshotArea.visible = true;
+			}
+
+			m_coordsText.y = top + 10;
+
+			m_leftAnchor.x = left + 50;
+			m_leftAnchor.y = bottom - 50;
+			
+			m_bottomAnchor.x = left + 50;
+			m_bottomAnchor.y = bottom - 50;
+			
+			/* this parts work, but broke the list. Need fix or update the list somehow to work properly
+			m_tabbedMenu.x = right - m_tabbedMenu.width - 100;
+			m_tabbedMenu.y = bottom -  550;
+			mc_propListMenu.x = right - mc_propListMenu.width - 180;
+			mc_propListMenu.y = bottom - 570;
+			mc_characterListMenu.x = right - mc_characterListMenu.width - 180;
+			mc_characterListMenu.y = bottom - 570;
+			
+			m_tabbedMenu.validateNow();
+
+			//mc_propListMenu.mcPropSlotList.validateRenderersSpecial();
+			mc_propListMenu.validateNow();
+			mc_propListMenu.updateListSelectionUI();
+			
+			//mc_characterListMenu.mcCharacterSlotList.validateRenderersSpecial();
+			mc_characterListMenu.updateListSelectionUI();
+			mc_characterListMenu.validateNow();
+			*/
+
+			initHints();
 		}
 
 		public function /*WS*/ setBlackbarVisible(value:Boolean)

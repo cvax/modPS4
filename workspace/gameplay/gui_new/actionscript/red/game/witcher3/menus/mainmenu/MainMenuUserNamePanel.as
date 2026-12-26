@@ -72,19 +72,19 @@ package red.game.witcher3.menus.mainmenu
             layout();
             updateVisibility();
         }
-
+       
         private function layout() : void
         {
             const PAD_X : Number = 12.0;
 
             var userNameWidth = mcCloudUserName.measureWidth();
             var contentWidth : Number = PAD_X + userNameWidth + PAD_X;
-            var centerX : Number = mcBackground.x + mcBackground.width / 2.0;
+            var rightX : Number = mcBackground.x + mcBackground.width;
 
             mcBackground.width = contentWidth;
-            mcBackground.x = centerX - mcBackground.width / 2.0;
+            mcBackground.x = rightX - mcBackground.width;
 
-            mcCloudUserName.x = centerX - userNameWidth / 2.0 - 3.0;
+            mcCloudUserName.x = rightX - PAD_X - userNameWidth - 3.0;
         }
 
         //Hide the username while the fonts are loading

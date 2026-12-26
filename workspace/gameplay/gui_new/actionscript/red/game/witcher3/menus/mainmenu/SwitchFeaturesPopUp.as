@@ -3,6 +3,9 @@ package red.game.witcher3.menus.mainmenu
 	import scaleform.clik.constants.NavigationCode;
 	import scaleform.clik.core.UIComponent;
 	import scaleform.clik.events.ButtonEvent;
+	import scaleform.clik.events.InputEvent;
+	import scaleform.clik.ui.InputDetails;
+	import scaleform.clik.constants.InputValue;
 
 	import flash.events.Event;
 	import flash.events.GestureEvent;
@@ -26,21 +29,23 @@ package red.game.witcher3.menus.mainmenu
 	import red.game.witcher3.controls.InputFeedbackButton;
 	import red.game.witcher3.controls.ConditionalButton;
 	import red.game.witcher3.constants.PlatformType;
+	import red.game.witcher3.constants.EInputDeviceType;
 	import red.game.witcher3.events.ControllerChangeEvent;
 	import red.game.witcher3.managers.InputManager;
 	import red.game.witcher3.menus.common.W3VideoObject;
 	import red.game.witcher3.menus.common_menu.MenuHubTabListItem;
 	import red.game.witcher3.menus.mainmenu.PatchNotesInfoBlock;
+	import flash.events.TransformGestureEvent;
+	import red.core.events.TransformGestureEventEx;
    
 	public class SwitchFeaturesPopUp extends UIComponent
     {   
-		public static const switchFeatureCircularTabsEnabled 	: 	Boolean = true;
-		public static const maxSwitchFeatureTabIndex			:	int = 3;
-
-		public var isSwitchFeaturesPopUpOpen	:	Boolean = true;
-		
-		private var currentSwitchFeatureTabIndex		:	int;
-		private var currentSwitchFeatureTabName			:	String;		
+		private static const TAB_CIRCULAR_NAV			: 	Boolean = true;
+		private static const TAB_INDEX_GYRO 			: 	int = 0;
+		private static const TAB_INDEX_MOTION 			: 	int = 1;
+		private static const TAB_INDEX_MOUSE 			: 	int = 2;
+		private static const TAB_INDEX_TOUCH 			: 	int = 3;
+		private static const TAB_INDEX_MAX				:	int = 3;
 
 		public var tfSwitchFeatureDescription			: 	TextField;
 		public var tfSwitchFeatureTitle					: 	TextField;
@@ -60,22 +65,80 @@ package red.game.witcher3.menus.mainmenu
 		public var mcSwitchTabListItem3					:	MenuHubTabListItem;
 		public var mcSwitchTabListItem4					:	MenuHubTabListItem;
 
-		public var _lastMouseOvereSwitchFeatureItem		:	MenuHubTabListItem;
-		public var switchFeatureTabList 				:	Vector.<MenuHubTabListItem>;
+		public var mcVideoObject	 					:	W3VideoObject;
 
-		public var	mcVideoObject	 					: W3VideoObject;
-		public var	topmenu_nameList	 				: Array;
+		private var _lastMouseOveredTab					:	MenuHubTabListItem;
+		private var _currentSelectedTab					:	MenuHubTabListItem;
+		private var _currentTabIdx						:	int;
+		private var _tabList			 				:	Vector.<MenuHubTabListItem>;
+
+		private var	_topmenuNameList	 				:	Array;
+		private var _isOpen								:	Boolean;
 
         public function SwitchFeaturesPopUp()
 		{
-			super();
+			_isOpen = true;
+		}
+
+		public function openSwitchFeaturePopUpMenu():void
+		{
+			if (_isOpen)
+			{
+				return;
+			}
+
+			stage.addEventListener( GestureEvent.GESTURE_TWO_FINGER_TAP, handleGestureTwoFingerTap, false, 9000, true );
+			stage.addEventListener( TransformGestureEvent.GESTURE_SWIPE, handleGestureSwipe, false, 0, true );
+
+			_isOpen = true;
+			visible = true;
+
+			updateSwitchFeatureTopMenu();
+
+			// default tab reset (optional)
+			_currentTabIdx = 0;
+			selectTab( _currentTabIdx );
+		}
+
+		public function fillDataSwitchFeatureTabs(nameList:Array):void
+		{
+			_topmenuNameList = nameList;
+			updateSwitchFeatureTopMenu();
+		}
+		
+		public function handleInputNavigate( event : InputEvent ) : void
+        {
+            trace( "SwitchFeaturesPopUp::handleInputNavigate" );
+            
+            var details:InputDetails = event.details;
+            var keyUp:Boolean = (details.value == InputValue.KEY_UP);
+			var isSwitch2Mouser : Boolean = InputManager.getInstance().gamepadType == EInputDeviceType.IDT_Switch2_Mouser;
+
+            if( keyUp && ((details.code == KeyCode.RIGHT) || (!isSwitch2Mouser && details.navEquivalent == NavigationCode.GAMEPAD_R1)) )
+			{
+				openNextTab();
+				
+			}
+			else if( keyUp && ((details.code == KeyCode.LEFT) || (!isSwitch2Mouser && details.navEquivalent == NavigationCode.GAMEPAD_L1)) )
+			{
+				openPreviousTab();
+			}
+			else if( keyUp && (details.code == KeyCode.ESCAPE || details.navEquivalent == NavigationCode.GAMEPAD_B) )
+			{
+				handleCloseAction();
+			}
+        }
+
+		public function isOpen() : Boolean
+		{
+			return _isOpen;
 		}
 
 		override protected function configUI():void
 		{
 			super.configUI();
 
-            closeSwitchFeaturePopUpMenu();
+            handleCloseAction();
 
 			tfSwitchFeatureTitle.htmlText = "[[menu_panel_console_features_switch2_title]]";
 			tfSwitchFeatureClose.htmlText = "[[panel_button_common_close]]";
@@ -83,40 +146,64 @@ package red.game.witcher3.menus.mainmenu
 			if (mcLeftPCButton)
 			{
 				mcLeftPCButton.visible = true;
-				mcLeftPCButton.addEventListener( ButtonEvent.PRESS, openPreviousSwitchFeatureTab, false, 0, true );
-				mcLeftPCButton.addEventListener( GestureEventEx.GESTURE_TAP, inputFeedbackLeftShoulderTouch, false, 0, true );
+				mcLeftPCButton.addEventListener( ButtonEvent.PRESS, openPreviousTab, false, 0, true );
+				mcLeftPCButton.addEventListener( GestureEventEx.GESTURE_TAP, openPreviousTab, false, 0, true );
 				mcLeftPCButton.showOnSwitch2Mouser = true;
 			}
 			if (mcRightPCButton)
 			{
 				mcRightPCButton.visible = true;
-				mcRightPCButton.addEventListener( ButtonEvent.PRESS, openNextSwitchFeatureTab, false, 0, true );
-				mcRightPCButton.addEventListener( GestureEventEx.GESTURE_TAP, inputFeedbackRightShoulderTouch, false, 0, true );
+				mcRightPCButton.addEventListener( ButtonEvent.PRESS, openNextTab, false, 0, true );
+				mcRightPCButton.addEventListener( GestureEventEx.GESTURE_TAP, openNextTab, false, 0, true );
 				mcRightPCButton.showOnSwitch2Mouser = true;
 			}
 
 			if (mcInputFeedbackLeftShoulder)
 			{
 				mcInputFeedbackLeftShoulder.setDataFromStage( NavigationCode.GAMEPAD_L1, -1 );
-				mcInputFeedbackLeftShoulder.addEventListener( GestureEventEx.GESTURE_TAP, inputFeedbackLeftShoulderTouch, false, 0, true );
+				mcInputFeedbackLeftShoulder.addEventListener( GestureEventEx.GESTURE_TAP, openPreviousTab, false, 0, true );
 				mcInputFeedbackLeftShoulder.showKeyboardIconOnSwitch2Mouser(true);
 			}
 			if (mcInputFeedbackRightShoulder)
 			{
 				mcInputFeedbackRightShoulder.setDataFromStage( NavigationCode.GAMEPAD_R1, -1 );
-				mcInputFeedbackRightShoulder.addEventListener( GestureEventEx.GESTURE_TAP, inputFeedbackRightShoulderTouch, false, 0, true );
+				mcInputFeedbackRightShoulder.addEventListener( GestureEventEx.GESTURE_TAP, openNextTab, false, 0, true );
 				mcInputFeedbackRightShoulder.showKeyboardIconOnSwitch2Mouser(true);
 			}
 			if (mcInputFeedbackB)
 			{
 				mcInputFeedbackB.setDataFromStage( NavigationCode.GAMEPAD_B, -1 );
-				mcInputFeedbackB.addEventListener( ButtonEvent.PRESS, closeSwitchFeaturePopUpMenu, false, 0, true );
-				mcInputFeedbackB.addEventListener( GestureEventEx.GESTURE_TAP, inputFeedbackBTouch, false, 0, true );
+				mcInputFeedbackB.addEventListener( ButtonEvent.PRESS, handleCloseAction, false, 0, true );
+				mcInputFeedbackB.addEventListener( GestureEventEx.GESTURE_TAP, handleCloseAction, false, 0, true );
 			}
 
-			setupSwitchFeatureTabContainer();
+			setupTabList();
 
 			InputManager.getInstance().addEventListener(ControllerChangeEvent.CONTROLLER_CHANGE, handleControllerChange, false, 0, true);
+		}
+
+		private function setupTabList():void
+		{
+			_tabList = new Vector.<MenuHubTabListItem>();
+
+			_tabList.push(mcSwitchTabListItem1);
+			_tabList.push(mcSwitchTabListItem2);
+			_tabList.push(mcSwitchTabListItem3);
+			_tabList.push(mcSwitchTabListItem4);
+
+			for each ( var tabItem : MenuHubTabListItem in _tabList ) 
+			{
+				tabItem.isSmallTab = true;
+				tabItem.noSafeUpperCase = true;
+
+				tabItem.addEventListener( MouseEvent.MOUSE_OVER, handleTabListItemMouseOver, false, 0, true );
+				tabItem.addEventListener( MouseEvent.MOUSE_OUT, handleTabListItemMouseOut, false, 0, true );
+				tabItem.addEventListener( MouseEvent.MOUSE_MOVE, handleTabListItemMouseMove, false, 0, true );
+				tabItem.addEventListener( MouseEvent.CLICK, handleTabListItemClickOrTap, false, 0, true );
+				tabItem.addEventListener( GestureEventEx.GESTURE_TAP, handleTabListItemClickOrTap, false, 0, true );
+			}
+
+			_currentTabIdx = 0;
 		}
 
 		private function handleControllerChange(event:ControllerChangeEvent):void
@@ -124,303 +211,182 @@ package red.game.witcher3.menus.mainmenu
 			tfSwitchFeatureClose.visible = event.isGamepad;
 		}
 
-		public function setupSwitchFeatureTabContainer():void
+		private function handleTabListItemClickOrTap( event : Event ) : void
 		{
-			switchFeatureTabList = new Vector.<MenuHubTabListItem>();
+			trace( "SwitchFeaturesPopUp::handleTabListItemClickOrTap" );
 
-			switchFeatureTabList.push(mcSwitchTabListItem1);
-			switchFeatureTabList.push(mcSwitchTabListItem2);
-			switchFeatureTabList.push(mcSwitchTabListItem3);
-			switchFeatureTabList.push(mcSwitchTabListItem4);
+			var currentTab : MenuHubTabListItem = event.currentTarget as MenuHubTabListItem;
 
-			mcSwitchTabListItem1.isSmallTab = true;
-			mcSwitchTabListItem2.isSmallTab = true;
-			mcSwitchTabListItem3.isSmallTab = true;
-			mcSwitchTabListItem4.isSmallTab = true;
-
-			mcSwitchTabListItem1.noSafeUpperCase = true;
-			mcSwitchTabListItem2.noSafeUpperCase = true;
-			mcSwitchTabListItem3.noSafeUpperCase = true;
-			mcSwitchTabListItem4.noSafeUpperCase = true;
-
-			for (var i:int = 0; i < switchFeatureTabList.length; i++)
+			var index:int = _tabList.indexOf(currentTab);
+			if ( index != -1 )
 			{
-				addToSwitchFeatureListContainer_Item(switchFeatureTabList[i]);
+				selectTab(index);
 			}
-
-			currentSwitchFeatureTabIndex	=	0;
-
-			mcSwitchTabListItem1.addEventListener( GestureEventEx.GESTURE_TAP, switchTabListItem1Touch, false, 0, true );
-			mcSwitchTabListItem2.addEventListener( GestureEventEx.GESTURE_TAP, switchTabListItem2Touch, false, 0, true );
-			mcSwitchTabListItem3.addEventListener( GestureEventEx.GESTURE_TAP, switchTabListItem3Touch, false, 0, true );
-			mcSwitchTabListItem4.addEventListener( GestureEventEx.GESTURE_TAP, switchTabListItem4Touch, false, 0, true );
 		}
 
-		public function switchTabListItem1Touch( event : GestureEvent ):void
+		private function handleCloseAction( event : Event = null ) : void
 		{
-			selectSwitchFeatureTab(0);
-		}
-
-		public function switchTabListItem2Touch( event : GestureEvent ):void
-		{
-			selectSwitchFeatureTab(1);
-		}
-
-		public function switchTabListItem3Touch( event : GestureEvent ):void
-		{
-			selectSwitchFeatureTab(2);
-		}
-
-		public function switchTabListItem4Touch( event : GestureEvent ):void
-		{
-			selectSwitchFeatureTab(3);
-		}
-
-		public function inputFeedbackBTouch( event : GestureEvent ):void
-		{
-			closeSwitchFeaturePopUpMenu();
-		}
-
-		public function inputFeedbackLeftShoulderTouch( event : GestureEvent ):void
-		{
-			openPreviousSwitchFeatureTab();
-		}
-
-		public function inputFeedbackRightShoulderTouch( event : GestureEvent ):void
-		{
-			openNextSwitchFeatureTab();
-		}
-
-		public function openSwitchFeaturePopUpMenu():void
-		{
-			if (isSwitchFeaturesPopUpOpen)
+			if ( !_isOpen )
 			{
 				return;
 			}
 
-			isSwitchFeaturesPopUpOpen = true;
-			this.visible = true;
+			_isOpen = false;
+			visible = false;
 
-			UpdateSwitchFeatureTopMenu();
-
-			// default tab reset (optional)
-			currentSwitchFeatureTabIndex	=	0;
-			selectSwitchFeatureTab(currentSwitchFeatureTabIndex);
+			stage.removeEventListener( GestureEvent.GESTURE_TWO_FINGER_TAP, handleGestureTwoFingerTap, false );
+			stage.removeEventListener( TransformGestureEvent.GESTURE_SWIPE, handleGestureSwipe, false );
 		}
 
-		public function closeSwitchFeaturePopUpMenu():void
+		private function handleGestureTwoFingerTap( event : Event ) : void 
 		{
-			if (!isSwitchFeaturesPopUpOpen)
-			{
-				return;
-			}
-
-			isSwitchFeaturesPopUpOpen = false;
-
-			this.visible = false;		
-		}
-
-		public function fillDataSwitchFeatureTabs(nameList:Array):void
-		{
-			topmenu_nameList = nameList;
-			UpdateSwitchFeatureTopMenu();
-		}
-
-		public function UpdateSwitchFeatureTopMenu()
-		{
-			if(topmenu_nameList && topmenu_nameList.length > 3)
-			{
-				topmenu_nameList[0].label = "[[menu_panel_console_features_gyroscope_title]]";
-				topmenu_nameList[1].label = "[[menu_panel_console_features_motionpatterns_title]]";
-				topmenu_nameList[2].label = "[[menu_panel_console_features_mouser_title]]";
-				topmenu_nameList[3].label = "[[menu_panel_console_features_touch_title]]";
-
-				mcSwitchTabListItem1.setData(topmenu_nameList[0]);
-				mcSwitchTabListItem2.setData(topmenu_nameList[1]);
-				mcSwitchTabListItem3.setData(topmenu_nameList[2]);
-				mcSwitchTabListItem4.setData(topmenu_nameList[3]);
-			}
-		}
-
-		public function addToSwitchFeatureListContainer_Item(component:MovieClip):void
-		{
-			if (component)
-			{
-				component.addEventListener(MouseEvent.CLICK, onSwitchFeatureTabItemClicked, false, 0, true);
-				component.addEventListener(MouseEvent.MOUSE_OVER, onSwitchFeatureTabItemMouseOver, false, 0, true);
-				component.addEventListener(MouseEvent.MOUSE_OUT, onSwitchFeatureTabItemMouseOut, false, 0, true);
-			}
-		}
-
-		public function onSwitchFeatureTabItemMouseOver(event:MouseEvent):void
-		{
-			var currentTab =event.currentTarget as MenuHubTabListItem;
-
-			if(_lastMouseOvereSwitchFeatureItem!=currentTab)
-			{
-
-				_lastMouseOvereSwitchFeatureItem = event.currentTarget as MenuHubTabListItem;
-
-				if (!InputManager.getInstance().isMouse())
-				{
-					currentTarget.selected = true;
-					return;
-				}
-
-				event.stopImmediatePropagation();
-				var currentTarget:MenuHubTabListItem = event.currentTarget as MenuHubTabListItem;
-			}
-		}
-
-		public function onSwitchFeatureTabItemMouseOut(event:MouseEvent):void
-		{
-			var currentTarget:MenuHubTabListItem = event.currentTarget as MenuHubTabListItem;
-
-			if(currentTarget.name == currentSwitchFeatureTabName) {
-				currentTarget.selected = true;
-			}
-			else
-			{
-				currentTarget.selected = false;
-			}
-		}
-
-		public function onSwitchFeatureTabItemClicked(event:MouseEvent):void
-		{
-			if (!InputManager.getInstance().isMouse())
-			{
-				return;
-			}
-
+			//Stop it so that  the main menu does not receive it.
 			event.stopImmediatePropagation();
-			var currentTarget:MenuHubTabListItem = event.currentTarget as MenuHubTabListItem;
-			if (currentTarget)
-			{
-				currentSwitchFeatureTabName = currentTarget.name; // <-- hacky solution for storing the tab button that we are on
-			}
-			var index:int = switchFeatureTabList.indexOf(currentTarget);
+			handleCloseAction();
+		}
 
-			if (index != -1)
+		private function updateSwitchFeatureTopMenu()
+		{
+			if(_topmenuNameList && _topmenuNameList.length > 3)
 			{
-			selectSwitchFeatureTab(index);
+				_topmenuNameList[TAB_INDEX_GYRO].label = "[[menu_panel_console_features_gyroscope_title]]";
+				_topmenuNameList[TAB_INDEX_MOTION].label = "[[menu_panel_console_features_motionpatterns_title]]";
+				_topmenuNameList[TAB_INDEX_MOUSE].label = "[[menu_panel_console_features_mouser_title]]";
+				_topmenuNameList[TAB_INDEX_TOUCH].label = "[[menu_panel_console_features_touch_title]]";
+
+				mcSwitchTabListItem1.setData(_topmenuNameList[TAB_INDEX_GYRO]);
+				mcSwitchTabListItem2.setData(_topmenuNameList[TAB_INDEX_MOTION]);
+				mcSwitchTabListItem3.setData(_topmenuNameList[TAB_INDEX_MOUSE]);
+				mcSwitchTabListItem4.setData(_topmenuNameList[TAB_INDEX_TOUCH]);
 			}
 		}
 
-		public function openPreviousSwitchFeatureTab():void
+		private function handleTabListItemMouseOver(event:MouseEvent):void
 		{
-			var index:int = currentSwitchFeatureTabIndex;
+			var currentTab : MenuHubTabListItem = event.currentTarget as MenuHubTabListItem;
+			trace( "SwitchFeaturesPopUp::handleTabListItemMouseOver : ", currentTab, _lastMouseOveredTab );
+			if( _lastMouseOveredTab != currentTab )
+			{
+				_lastMouseOveredTab = currentTab;
+				currentTab.selected = true;
+			}
+		}
 
+		private function handleTabListItemMouseOut(event:MouseEvent):void
+		{
+			trace( "SwitchFeaturesPopUp::handleTabListItemMouseOut" );
+
+			var currentTab : MenuHubTabListItem = event.currentTarget as MenuHubTabListItem;
+			if ( currentTab && currentTab != _currentSelectedTab )
+			{
+				_lastMouseOveredTab = null;
+				currentTab.selected = false;
+			}
+		}
+
+		private function handleTabListItemMouseMove(event:MouseEvent):void
+		{
+			//Restore mouse hover highlight after selection on first mouse move
+			var currentTab : MenuHubTabListItem = event.currentTarget as MenuHubTabListItem;
+			if ( currentTab && currentTab == _lastMouseOveredTab )
+			{
+				currentTab.selected = true;
+			}
+		}
+
+		private function openPreviousTab( event : Event = null ) : void
+		{
+			var index:int = _currentTabIdx;
 			if (--index < 0)
 			{
-				index = switchFeatureCircularTabsEnabled
-				? maxSwitchFeatureTabIndex
-				: 0;
+				index = TAB_CIRCULAR_NAV ? TAB_INDEX_MAX : 0;
 			}
-			selectSwitchFeatureTab(index);
+
+			selectTab(index);
 		}
 
-		public function openNextSwitchFeatureTab():void
+		private function openNextTab( event : Event = null ) : void
 		{
-			var index:int  = currentSwitchFeatureTabIndex;
-
-			if (++index > maxSwitchFeatureTabIndex)
+			var index:int = _currentTabIdx;
+			if (++index > TAB_INDEX_MAX)
 			{
-				index = switchFeatureCircularTabsEnabled
-				? 0
-				: maxSwitchFeatureTabIndex;
+				index = TAB_CIRCULAR_NAV ? 0 : TAB_INDEX_MAX;
 			}
 
-			selectSwitchFeatureTab(index);
+			selectTab(index);
 		}
 
-		public function selectSwitchFeatureTab(index:int):void
+		private function selectTab(index:int):void
 		{
-			currentSwitchFeatureTabIndex = index;
-			selectCorrectSwitchFeatureTabButton(index);
-			currentSwitchFeatureTabName=switchFeatureTabList[index].name;
+			_currentTabIdx = index;
+			_currentSelectedTab = _tabList[ index ];
+			selectTabListItem(index);
 
 			if(tfSwitchFeatureDescription)
 			{
 				switch(index)
 				{
-					// gyro
-					case 0:
+					case TAB_INDEX_GYRO:
 						tfSwitchFeatureDescriptionTitle.htmlText= "[[menu_panel_console_features_gyroscope_title]]";
 						tfSwitchFeatureDescription.htmlText = "[[menu_panel_console_features_gyroscope_description]]";
-						break;
+					break;
 
-					// motion
-					case 1:
+					case TAB_INDEX_MOTION:
 						tfSwitchFeatureDescriptionTitle.htmlText= "[[menu_panel_console_features_motionpatterns_title]]";
 						tfSwitchFeatureDescription.htmlText ="[[menu_panel_console_features_motionpatterns_description]]";
-						break;
+					break;
 
-					// mouse
-					case 2:
+					case TAB_INDEX_MOUSE:
 						tfSwitchFeatureDescriptionTitle.htmlText= "[[menu_panel_console_features_mouser_title]]";
 						tfSwitchFeatureDescription.htmlText = "[[menu_panel_console_features_mouser_description]]";
-						break;
+					break;
 
-					// touch
-					case 3:
+					case TAB_INDEX_TOUCH:
 						tfSwitchFeatureDescriptionTitle.htmlText= "[[menu_panel_console_features_touch_title]]";
 						tfSwitchFeatureDescription.htmlText ="[[menu_panel_console_features_touch_description]]";
-						break;
+					break;
 				}
 			}
 			
-			if ( tfSwitchFeatureDescriptionTitle.numLines > 1 )
-			{
-				tfSwitchFeatureDescriptionTitle.y = 275;
-			}
-			else
-			{
-				tfSwitchFeatureDescriptionTitle.y = 300;
-			}
+			tfSwitchFeatureDescriptionTitle.y = ( tfSwitchFeatureDescriptionTitle.numLines > 1 ) ? 275 : 300;
 			
-			loadCorrectSwitchAnim(index);
+			loadAnimation(index);
 		}
 
-		public function loadCorrectSwitchAnim(index:int)
-		 {	
+		private function handleGestureSwipe( event : TransformGestureEvent ) : void
+		{
+			switch( event.rotation )
+			{
+				case TransformGestureEventEx.GESTURE_DIRECTION_RIGHT : openNextTab(); break;
+				case TransformGestureEventEx.GESTURE_DIRECTION_LEFT : openPreviousTab(); break;
+			}
+		}
+
+		private function loadAnimation(index:int)
+		{	
 			switch(index)
 			{
-				//gyro
-				case 0:
-					StartLoadSwitchAnim("gyro_aiming_bomb");
-					break;
-
-				//motion
-					case 1:
-					StartLoadSwitchAnim("horse_summon");
-
-					break;
-				//mouse
-				case 2:
-					StartLoadSwitchAnim("mouser");		
-					break;
-
-				//touch
-				case 3:
-					StartLoadSwitchAnim("touch_screen_swipe_pinch");	
-					break;
+				case TAB_INDEX_GYRO : playVideoFile("gyro_aiming_bomb"); break;
+				case TAB_INDEX_MOTION : playVideoFile("horse_summon"); break;
+				case TAB_INDEX_MOUSE : playVideoFile("mouser"); break;
+				case TAB_INDEX_TOUCH : playVideoFile("touch_screen_swipe_pinch"); break;
 			}
 		}
 
-		public function selectCorrectSwitchFeatureTabButton(index:int)
+		private function selectTabListItem( index:int )
 		{
-			for (var i:int = 0; i < switchFeatureTabList.length; i++)
+			for (var i:int = 0; i < _tabList.length; i++)
 			{
-				switchFeatureTabList[i].selected = false;
+				_tabList[i].selected = false;
 			}
 
-			if (index >= 0 && index < switchFeatureTabList.length)
+			if (index >= 0 && index < _tabList.length)
 			{
-				switchFeatureTabList[index].selected = true;
+				_tabList[index].selected = true;
 			}
 		}
 
-		private function StartLoadSwitchAnim( name : String)
+		private function playVideoFile( name : String)
 		{			
 			if(mcVideoObject)
 			{		
@@ -430,8 +396,7 @@ package red.game.witcher3.menus.mainmenu
 			else
 			{
 				trace( "DebugTutorial GlossaryTutorial: NOMC:"+ name );
-			}		
-			
+			}
 		}
 	}
 }

@@ -27,7 +27,6 @@ package red.game.witcher3.menus.photomode
 	public class PhotomodePropSelectorRenderer extends PhotomodeRenderer
 	{	
 		public var m_txtLabel : TextField;
-		
 		public var mc_PropSlot1 : PhotomodePropSelectorSlot;
 		public var mc_PropSlot2 : PhotomodePropSelectorSlot;
 		public var mc_PropSlot3 : PhotomodePropSelectorSlot;
@@ -43,6 +42,8 @@ package red.game.witcher3.menus.photomode
 		private var _callbackFunctionName : String;
 		private var _callbackDelay : Number;		
 		private var _selectedSlotID : int;
+		private var _columns : int = 5;
+		private var _raws : int = 2;
 
 		public function PhotomodePropSelectorRenderer() 
 		{
@@ -56,7 +57,7 @@ package red.game.witcher3.menus.photomode
 
 			mouseEnabled = true;
             mouseChildren = true;
-			
+
 			this.removeEventListener(InputEvent.INPUT, handleInput);
 			stage.addEventListener(InputEvent.INPUT, handleInput, false, 0, true);
         }
@@ -69,10 +70,10 @@ package red.game.witcher3.menus.photomode
 		public override function set selected(value:Boolean):void 
 		{
             super.selected = value;
-			
+
 			if(_disabled)
 			{
-				gotoAndStop("disabled");
+				gotoAndStop("inactive");
 			}
 			else if (value)
 			{
@@ -86,7 +87,7 @@ package red.game.witcher3.menus.photomode
         }
 
 		public override function set enabled(value:Boolean):void 
-		{				
+		{
             super.enabled = value;
 						
 			this.visible = value;
@@ -103,7 +104,7 @@ package red.game.witcher3.menus.photomode
 			_disabled = value;
 			selected = selected;
 		}
-        
+
         public override function setData(data:Object):void 
 		{	
 			if (data != null)
@@ -111,7 +112,7 @@ package red.game.witcher3.menus.photomode
 
 			if (data == null)
 				return;
-			
+
 			var dataModel : Object;
 			dataModel = data.data.args;
 
@@ -119,6 +120,15 @@ package red.game.witcher3.menus.photomode
 				return;
 
 			m_txtLabel.text = dataModel.label;	
+			
+			if(m_txtLabel.numLines > 1)
+			{
+				m_txtLabel.y = 2.2;
+			}
+			else
+			{
+				m_txtLabel.y = 13.2;
+			}
 			
 			mc_PropSlot1.InitializePhotomodePropSelectorSlot(this,0, dataModel.slotData[0].spawnableName , dataModel.slotData[0].iconPath);
 			mc_PropSlot2.InitializePhotomodePropSelectorSlot(this,1, dataModel.slotData[1].spawnableName , dataModel.slotData[1].iconPath);
@@ -143,15 +153,23 @@ package red.game.witcher3.menus.photomode
 		}
 
 		public function onSlotSelect(slotId : int)
-		{	
+		{
 			_selectedSlotID = slotId;
+
 			this.removeEventListener(InputEvent.INPUT, handleInput);
 			updateSlotSelection();
 			dispatchEvent( new GameEvent( GameEvent.CALL, "OnPropSlotSelect", [ _selectedSlotID ] ) );	
 		}
 
+		public override function setHideInBackground(value : Boolean)
+		{
+			super.setHideInBackground(value);
+			if(!value)
+				stage.addEventListener(InputEvent.INPUT, handleInput, false, 0, true);
+		}
+
 		public function updateSlotSelection()
-		{			
+		{
 			mc_PropSlot1.deselectSlot();
 			mc_PropSlot2.deselectSlot();
 			mc_PropSlot3.deselectSlot();
@@ -218,40 +236,45 @@ package red.game.witcher3.menus.photomode
 				return;
 
 			if(keyDown)
-			{			
+			{
 				switch (details.code) 
 				{
-				case KeyCode.PAD_DIGIT_RIGHT:
-					moveSlotRight();
-					break;
-				case KeyCode.RIGHT:
-					if (InputManager.getInstance().isGamepad())
+					case KeyCode.PAD_DIGIT_RIGHT:
+						moveSlotRight();
 						break;
-					moveSlotRight();
-					break;
-				case KeyCode.PAD_DIGIT_LEFT:
-					moveSlotLeft();
+					case KeyCode.RIGHT:
+						if (InputManager.getInstance().isGamepad())
+							break;
+						moveSlotRight();
 						break;
-				case KeyCode.LEFT:
-					if (InputManager.getInstance().isGamepad())
+					case KeyCode.PAD_DIGIT_LEFT:
+						moveSlotLeft();
+							break;
+					case KeyCode.LEFT:
+						if (InputManager.getInstance().isGamepad())
+							break;
+						moveSlotLeft();
 						break;
-					moveSlotLeft();
-					break;				
-				default:
-					break;
+					default:
+						break;
 				}
 
 			}
 			else if(keyUp)
 			{	
-				switch (details.code) 
+				if(!visible || (parent && !parent.visible) 
+				|| (parent && parent.parent && !parent.parent.visible)
+				|| (parent && parent.parent && parent.parent.parent && !parent.parent.parent.visible))
+					return;
+
+				switch (details.code)
 				{
-				case KeyCode.ENTER:
-					event.handled = true;
-					clickCurrentSelectedSlot();
-					break;
-				default:
-					break;
+					case KeyCode.ENTER:
+						event.handled = true;
+						clickCurrentSelectedSlot();
+						break;
+					default:
+						break;
 				}
 					
 				if(details.navEquivalent == NavigationCode.GAMEPAD_A)
@@ -259,15 +282,14 @@ package red.game.witcher3.menus.photomode
 					event.handled = true;
 					clickCurrentSelectedSlot();
 				}
-			}		
-		}	
+			}
+		}
 
 		public function moveSlotRight()
 		{
 			if(_selectedSlotID == 9)
 			{
 				_selectedSlotID = 0;
-				
 			}
 			else
 			{
@@ -275,13 +297,12 @@ package red.game.witcher3.menus.photomode
 			}
 			onSlotSelect(_selectedSlotID);
 		}
-		
+
 		public function moveSlotLeft()
 		{
 			if(_selectedSlotID == 0)
 			{
 				_selectedSlotID = 9;
-				
 			}
 			else
 			{

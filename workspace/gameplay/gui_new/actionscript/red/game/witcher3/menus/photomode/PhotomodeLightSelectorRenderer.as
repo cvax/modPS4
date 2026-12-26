@@ -46,9 +46,7 @@ package red.game.witcher3.menus.photomode
         override protected function configUI():void 
 		{
 			super.configUI();
-		
-		
-			
+
 			mouseEnabled = true;
             mouseChildren = true;
 
@@ -58,10 +56,8 @@ package red.game.witcher3.menus.photomode
 			mc_LightSlot4.InitializePhotomodeLightSelectorSlot(this , 3);
 			mc_LightSlot5.InitializePhotomodeLightSelectorSlot(this , 4);
 
-			
 			this.removeEventListener(InputEvent.INPUT, handleInput);
 			stage.addEventListener(InputEvent.INPUT, handleInput, false, 0, true);
-			
         }
 
 		public override function onDestroy():void
@@ -89,7 +85,7 @@ package red.game.witcher3.menus.photomode
         }
 
 		public override function set enabled(value:Boolean):void 
-		{				
+		{
             super.enabled = value;
 						
 			this.visible = value;
@@ -106,9 +102,9 @@ package red.game.witcher3.menus.photomode
 			_disabled = value;
 			selected = selected;
 		}
-        
-        public override function setData(data:Object):void 
-		{	
+
+		public override function setData(data:Object):void 
+		{
 			if (data != null)
 				super.setData(data);
 
@@ -119,9 +115,17 @@ package red.game.witcher3.menus.photomode
 			dataModel = data.data.args;
 
 			if (dataModel == null)
-				return;			
+				return;
 
-			m_txtLabel.text = dataModel.label;		
+			m_txtLabel.text = dataModel.label;
+			if(m_txtLabel.numLines > 1)
+			{
+				m_txtLabel.y = 2.2;
+			}
+			else
+			{
+				m_txtLabel.y = 13.2;
+			}
         }
 
 		private function onSelected():void
@@ -142,7 +146,7 @@ package red.game.witcher3.menus.photomode
 		}
 
 		public function updateSlotSelection()
-		{			
+		{
 			//mc_LightSlot1.deselectSlot();
 			//mc_LightSlot2.deselectSlot();
 			//mc_LightSlot3.deselectSlot();
@@ -172,7 +176,7 @@ package red.game.witcher3.menus.photomode
 		public override function handleInput(event:InputEvent):void 
 		{
 			var details:InputDetails = event.details;
-			
+
 			var keyDown:Boolean = details.value == InputValue.KEY_DOWN || details.value == InputValue.KEY_HOLD; //#B should be also hold here
 			if (!keyDown)
 				return;
@@ -180,12 +184,12 @@ package red.game.witcher3.menus.photomode
 			if (!selected)
 				return;
 
-			if(!visible || (parent && !parent.visible) 
-			|| (parent && parent.parent && !parent.parent.visible)
-			|| (parent && parent.parent && parent.parent.parent && !parent.parent.parent.visible))
-				return;
+			// if(!visible || (parent && !parent.visible) 
+			// || (parent && parent.parent && !parent.parent.visible)
+			// || (parent && parent.parent && parent.parent.parent && !parent.parent.parent.visible))
+			// 	return;
 
-			switch (details.code) 
+			switch (details.code)
 			{
 			case KeyCode.PAD_DIGIT_RIGHT:
                moveSlotRight();
@@ -214,14 +218,13 @@ package red.game.witcher3.menus.photomode
 			{
 				clickCurrentSelectedSlot();
 			}
-		}	
+		}
 
 		public function moveSlotRight()
 		{
 			if(_selectedSlotID == 4)
 			{
 				_selectedSlotID = 0;
-				
 			}
 			else
 			{
@@ -229,13 +232,12 @@ package red.game.witcher3.menus.photomode
 			}
 			onSlotSelect(_selectedSlotID);
 		}
-		
+
 		public function moveSlotLeft()
 		{
 			if(_selectedSlotID == 0)
 			{
 				_selectedSlotID = 4;
-				
 			}
 			else
 			{

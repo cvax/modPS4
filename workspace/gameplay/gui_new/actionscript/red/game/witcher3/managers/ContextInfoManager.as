@@ -98,6 +98,8 @@
 		private var _btn_zoom_tooltip_gp	: int = -1;
 		private var _btn_show_tooltip  		: int = -1;
 		private var _btn_hide_tooltip  		: int = -1;
+
+		private var enableFastReplaceOnce : Boolean = false;
 		
 		public static function getInstanse():ContextInfoManager
 		{
@@ -375,9 +377,17 @@
 			if (!_gridEventsMouseOnly || isMouse)
 			{
 				bufGridEvent = event;
-				handleTooltipHideEvent();
+				if(!enableFastReplaceOnce)
+				{
+					handleTooltipHideEvent();
+					_tooltipTimer = new Timer(isMouse ? TOOLTIPS_DELAY_MOUSE : TOOLTIPS_DELAY, 1);
+					_tooltipTimer.addEventListener(TimerEvent.TIMER_COMPLETE, showTooltipTimerEnded);
+					_tooltipTimer.start();
+					return;
+				}
 				
-				_tooltipTimer = new Timer(isMouse ? TOOLTIPS_DELAY_MOUSE : TOOLTIPS_DELAY, 1);
+				_tooltipTimer.stop();
+				_tooltipTimer = new Timer(0.0001, 1);
 				_tooltipTimer.addEventListener(TimerEvent.TIMER_COMPLETE, showTooltipTimerEnded);
 				_tooltipTimer.start();
 			}
@@ -498,14 +508,28 @@
 
 		protected function showTooltip(keyValues:Array, dataObject:TooltipData):void
 		{
-			removeCurrentTooltip();
+			if(!enableFastReplaceOnce)
+			{
+				removeCurrentTooltip();
+			}
+
 			
 			if (_blocked)
 			{
 				return;
 			}
+
+			if(enableFastReplaceOnce && _tooltip)
+			{
+				_tooltip.data = dataObject;
+				_rootCanvas.dispatchEvent( new GameEvent(GameEvent.CALL, dataObject.dataSource, keyValues));
+				enableFastReplaceOnce = false;
+				return;
+			}
+			else if (!_tooltip)
+				enableFastReplaceOnce = false;
 			
-			if (_initialized && dataObject.directData  == false )
+			if (_initialized && dataObject.directData  == false)
 			{
 				_rootCanvas.dispatchEvent( new GameEvent(GameEvent.CALL, dataObject.dataSource, keyValues));
 			}
@@ -863,6 +887,11 @@
 			{
 				return MAX_ZOOM;
 			}
+		}
+
+		public function EnableFastReplaceOnce(value : Boolean)
+		{
+			enableFastReplaceOnce = value;
 		}
 	}
 }

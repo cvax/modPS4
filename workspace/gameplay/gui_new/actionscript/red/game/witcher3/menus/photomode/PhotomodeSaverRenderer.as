@@ -59,18 +59,18 @@ package red.game.witcher3.menus.photomode
         }
 		
         public override function set enabled(value:Boolean):void 
-		{			
+		{
             super.enabled = value;
 			
 			this.visible = value;
         }
-		
+
 		public override function setListData(listData:ListData):void 
 		{
 			index = listData.index;
 			selected = listData.selected;
         }
-        
+
         public override function setData(data:Object):void 
 		{
 			if (data != null)
@@ -83,7 +83,7 @@ package red.game.witcher3.menus.photomode
 			dataModel = data.data.args;
 
 			if (dataModel == null)
-				return;			
+				return;
 
 			m_txtLabel.text = dataModel.label;
 			//TODO: proper date format
@@ -92,16 +92,15 @@ package red.game.witcher3.menus.photomode
 			slotIdx = dataModel.id;
 
         }
-       
+
         override protected function configUI():void 
 		{
-			super.configUI();	
-			
+			super.configUI();
+
 			this.removeEventListener(InputEvent.INPUT, handleInput);
 			stage.addEventListener(InputEvent.INPUT, handleInput, false, 0, true);
 			m_bar.m_bar.gotoAndStop(1);
         }
-		
 
 		private function checkHoldComplete()
 		{
@@ -176,12 +175,11 @@ package red.game.witcher3.menus.photomode
 			checkHoldComplete();
 			updateFrame();
 		}
-	
-		
+
 		public override function handleInput(event:InputEvent):void 
 		{
 			var details:InputDetails = event.details;
-			
+
 			var keyUp:Boolean = details.value == InputValue.KEY_UP;
 			var keyDown:Boolean = details.value == InputValue.KEY_DOWN;
 			var isSwitchPlatform : Boolean = InputManager.getInstance().isSwitchPlatform();
@@ -193,15 +191,15 @@ package red.game.witcher3.menus.photomode
 			|| (parent && parent.parent && !parent.parent.visible)
 			|| (parent && parent.parent && parent.parent.parent && !parent.parent.parent.visible))
 				return;
-			
+
 			if(details.code == KeyCode.ENTER || details.navEquivalent == NavigationCode.GAMEPAD_A) 
 			{ 
-				if(keyDown) 
+				if(keyDown)
 				{
 					onSavePressed();
 					event.handled = true;
 				}
-				else if (keyUp) 
+				else if (keyUp)
 				{
 					onSaveReleased();
 					event.handled = true;

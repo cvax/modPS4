@@ -480,7 +480,7 @@ package red.game.witcher3.menus.modmenu
 				case NavigationCode.GAMEPAD_B:
 					if (details.code != KeyCode.ESCAPE)
 					{
-						if(keyUp && closePressed)
+						if(keyUp)
 						{
 							closePressed = false;
 							tryAndNavigateBack();
@@ -523,7 +523,7 @@ package red.game.witcher3.menus.modmenu
 				}*/
 				else if (details.code == KeyCode.ESCAPE)
 				{
-					if(keyUp && closePressed)
+					if(keyUp)
 					{
 						closePressed = false;
 						tryAndNavigateBack();

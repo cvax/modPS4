@@ -100,7 +100,7 @@ package red.game.witcher3.menus.mainmenu
 
         public function MyRewardsPanel()
         {
-            trace( "MyRewardsPanel::MyRewardsPanel : ");
+            // trace( "MyRewardsPanel::MyRewardsPanel : ");
 
             mDataProvider = null;
 
@@ -146,7 +146,7 @@ package red.game.witcher3.menus.mainmenu
             ];
 
             //Load images
-            trace( "StartupExperienceMenu::loadPage - loading SWF " );
+            //trace( "StartupExperienceMenu::loadPage - loading SWF " );
             m_loader = new Loader();
             m_loader.load( new URLRequest( "swf\\mainmenu\\myrewardassets.swf" ), new LoaderContext( false, ApplicationDomain.currentDomain ) );
             m_loader.contentLoaderInfo.addEventListener( Event.COMPLETE, handleImageLoadComplete, false, 0, true );
@@ -162,7 +162,7 @@ package red.game.witcher3.menus.mainmenu
 			loaderInfo.removeEventListener( Event.COMPLETE, handleImageLoadComplete, false );
 			loaderInfo.removeEventListener( IOErrorEvent.IO_ERROR, handleImageLoadError, false );
 			
-			trace( "MyRewardsPanel::handleImageLoadError : ", loaderInfo.url );
+			//trace( "MyRewardsPanel::handleImageLoadError : ", loaderInfo.url );
 		}
 
 		private function handleImageLoadComplete( event:Event ):void
@@ -175,13 +175,13 @@ package red.game.witcher3.menus.mainmenu
 			m_assetLib = loader.content;
 
             var clazz : Class = getDefinitionByName( "MyRewardsImagesRef" ) as Class;
-			trace( "MyRewardsPanel::handleImageLoadComplete : ", m_loader, m_assetLib, clazz );
+			//trace( "MyRewardsPanel::handleImageLoadComplete : ", m_loader, m_assetLib, clazz );
             if ( clazz )
             {
                 mcMyRewardsImages = new clazz() as MovieClip;
                 if ( mcMyRewardsImages )
                 {
-                    trace( "MyRewardsPanel::handleImageLoadComplete 2 ", mcImageAnchor, mcMyRewardsImages );
+                    //trace( "MyRewardsPanel::handleImageLoadComplete 2 ", mcImageAnchor, mcMyRewardsImages );
 
                     mcMyRewardsImages.gotoAndStop( 1 );
                     mcImageAnchor.addChild( mcMyRewardsImages );
@@ -191,7 +191,7 @@ package red.game.witcher3.menus.mainmenu
 
         override protected function configUI() : void
         {
-            trace( "MyRewardsPanel::configUI : ");
+            //trace( "MyRewardsPanel::configUI : ");
 
             super.configUI();
 
@@ -242,7 +242,7 @@ package red.game.witcher3.menus.mainmenu
         //TODO : queue it up if mcMyRewardsImages did not load yet
         private function showReward( id : int ) : void
         {
-            trace( "MyRewardsPanel::showReward : ", id, mcMyRewardsImages );
+            //trace( "MyRewardsPanel::showReward : ", id, mcMyRewardsImages );
 
             if ( mcMyRewardsImages && id != -1 )
             {
@@ -255,17 +255,22 @@ package red.game.witcher3.menus.mainmenu
             }
         }
 
-        private function handleListChange( event : ListEvent ) : void
-		{
-            var listItem : MyRewardsListItem = mcRewardsList.getSelectedRenderer() as MyRewardsListItem;
+        private function handleListChange(event:ListEvent) : void
+        {
+            var index:int = mcRewardsList.selectedIndex;
 
-            trace( "MyRewardsPanel::handleListChange : ", mcRewardsList.selectedIndex, listItem );
-            if( listItem )
+            if (index < 0 || index >= mDataProvider.length)
             {
-			    trace( "MyRewardsPanel::handleListChange2 : ", listItem.id, listItem, event.index, mcRewardsList.selectedIndex );
-                showReward( listItem.id );
+                return;
             }
-		}
+
+            var rewardData:Object = mDataProvider.requestItemAt(index);
+
+            if (rewardData && rewardData.id != -1)
+            {
+                showReward(rewardData.id);
+            }
+        }
 
 		private function createDataProvider( unlockedIds : Array ) : DataProvider 
 		{
@@ -316,7 +321,7 @@ package red.game.witcher3.menus.mainmenu
         {
             mDataProvider = createDataProvider( unlockedIds );
 
-            trace( "MyRewardsPanel::setData : ", unlockedIds,  mDataProvider.size, mDataProvider);
+           // trace( "MyRewardsPanel::setData : ", unlockedIds,  mDataProvider.size, mDataProvider);
 
             mcRewardsList.dataProvider = mDataProvider;
             mcRewardsList.validateNow();
@@ -326,14 +331,14 @@ package red.game.witcher3.menus.mainmenu
 
         private function handleAcceptAction( event : Event = null ) : void
 		{
-            trace( "MyRewardsPanel::handleAcceptAction" );
+            //trace( "MyRewardsPanel::handleAcceptAction" );
 
             dispatchEvent( new Event(EVENT_RESULT_CLOSE) );
 		}
 
 		private function handleSignOutAction( event : Event = null ) : void
 		{
-            trace( "MyRewardsPanel::handleSignOutAction" );
+            //trace( "MyRewardsPanel::handleSignOutAction" );
 
             dispatchEvent( new Event(EVENT_RESULT_LOGOUT) );
 		}
@@ -348,7 +353,7 @@ package red.game.witcher3.menus.mainmenu
 
         public function handleInputNavigate(event:InputEvent):void
         {
-            trace( "MyRewardsPanel::handleInputNavigate" );
+           // trace( "MyRewardsPanel::handleInputNavigate" );
             
             //Manual focus handling because we dont use modules
             mcRewardsList.focused = 1;
@@ -368,30 +373,44 @@ package red.game.witcher3.menus.mainmenu
 
         private function centerSelected() : void
         {
-            if ( mcRewardsList.selectedIndex > 2 )
+            var index:int = mcRewardsList.selectedIndex;
+            var visibleCount:int = 7;
+            var maxScroll:int = Math.max(0, mDataProvider.length - visibleCount);
+
+            if (index >= mcRewardsList.scrollPosition + visibleCount)
             {
-                mcRewardsList.scrollPosition = mcRewardsList.selectedIndex - 3;
+                mcRewardsList.scrollPosition = Math.min(
+                    index - visibleCount + 1,
+                    maxScroll
+                );
+            }
+            else if (index < mcRewardsList.scrollPosition)
+            {
+                mcRewardsList.scrollPosition = index;
             }
         }
 
-        private function handleScroll( dir : int ) : void
+        private function handleScroll(dir:int) : void
         {
-            var index : int = mcRewardsList.selectedIndex;
-            if ( dir > 0 )
+            var index:int = mcRewardsList.selectedIndex;
+            var lastIndex:int = mDataProvider.length - 1;
+
+            if (dir > 0 && index > 0)
             {
-                if ( index > 0 )
-                {
-                    mcRewardsList.selectedIndex = index - 1;
-                    centerSelected();
-                }
+                // Move selection up.
+                mcRewardsList.selectedIndex = index - 1;
+                centerSelected();
             }
-            else if (dir < 0)
+            else if (dir < 0 && index < lastIndex)
             {
-                if (index < (mDataProvider.length - 1))
+                // Move selection down.
+                var newIndex:int = index + 1;               
+                if (newIndex >= mcRewardsList.scrollPosition + 7)
                 {
-                    mcRewardsList.selectedIndex = index + 1;
-                    centerSelected();
+                    mcRewardsList.scrollPosition++;
                 }
+
+                mcRewardsList.selectedIndex = newIndex;
             }
         }
 

@@ -71,10 +71,13 @@ package red.game.witcher3.menus.photomode
 		public function FillSlot(newSpawnableName : String, newImagePath : String)
 		{
 			spawnableName = newSpawnableName;
-			imagePath = newImagePath;
-
 			mc_cross.visible = false;
-			loadIcon();
+
+			if(imagePath != newImagePath)
+			{
+				imagePath = newImagePath;
+				loadIcon();
+			}		
 		}
 
 		public function ClearSlot()

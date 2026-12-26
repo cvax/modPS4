@@ -24,14 +24,14 @@ package red.game.witcher3.menus.photomode
 	import scaleform.clik.core.UIComponent;
 	
 	public class PhotomodeLightSelectorSlot extends UIComponent
-	{	
+	{
 		protected var _colorSelectorRenderer : red.game.witcher3.menus.photomode.PhotomodeLightSelectorRenderer;
 		protected var _slotID : int;
 
-		public function PhotomodeLightSelectorSlot() 
+		public function PhotomodeLightSelectorSlot()
 		{
-            super();		
-        }
+			super();
+		}
 
 		public function InitializePhotomodeLightSelectorSlot(propsSelectorRenderer : red.game.witcher3.menus.photomode.PhotomodeLightSelectorRenderer , slotID: int)
 		{
@@ -39,28 +39,28 @@ package red.game.witcher3.menus.photomode
 			_slotID = slotID;
 		}
 
-        override protected function configUI():void 
+		override protected function configUI():void 
 		{
 			super.configUI();
 			
 			addEventListener(MouseEvent.MOUSE_OVER, onMoveButtonMouseEnter);
 			addEventListener(MouseEvent.MOUSE_OUT, onMoveButtonMouseLeft);			
 			addEventListener(MouseEvent.CLICK, onSlotClick);
-        }
+		}
 
 		private function onSlotClick(event:MouseEvent)
-		{			
+		{
 			_colorSelectorRenderer.onSlotClick(_slotID);
 		}
 
 		private function onMoveButtonMouseEnter(event:MouseEvent)
-        {
+		{
 			gotoAndStop("over");
-        }
-        
-        private function onMoveButtonMouseLeft(event:MouseEvent)
-        {
-        	gotoAndStop("up");
-        }
+		}
+
+		private function onMoveButtonMouseLeft(event:MouseEvent)
+		{
+			gotoAndStop("up");
+		}
 	}
 }

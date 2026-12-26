@@ -452,7 +452,7 @@ package red.game.witcher3.menus.modmenu
 
             var str:String = text;
             var keyCode:uint = details.code;
-
+            
             if(keyCode == KeyCode.SHIFT || keyCode == KeyCode.ALT || keyCode == KeyCode.CTRL || keyCode == 162 || keyCode == 163) {                
                 if(keyCode == KeyCode.CTRL || keyCode == 162 || keyCode == 163)
                 {
@@ -590,11 +590,43 @@ package red.game.witcher3.menus.modmenu
                     else if (onlyUppercase)
                         char = char.toUpperCase();
 
-                    if(char != "" && (str.length + char.length < _maxChars || _maxChars < 1))
+                // Convert overflowing spaces into line breaks.
+                if (_multiline && char == " ")
+                {
+                    var currentLineStart:int = 0;
+
+                    if (cursorPos > 0)
                     {
-                        str = str.substr(0,cursorPos) + char + str.substr(cursorPos);
-                        cursorPos += char.length;
+                        if (str.charAt(cursorPos - 1) == "\n")
+                        {
+                            currentLineStart = cursorPos;
+                        }
+                        else
+                        {
+                            var currentLineIndex:int =
+                                textField.getLineIndexOfChar(cursorPos - 1);
+
+                            currentLineStart =
+                                textField.getLineOffset(currentLineIndex);
+                        }
                     }
+
+                    var currentLineText:String =
+                        str.substring(currentLineStart, cursorPos);
+
+                    var currentFormat:TextFormat = textField.getTextFormat();
+
+                    if (getTextWidth(currentLineText + " ", currentFormat) + 5 >= textField.width)
+                    {
+                        char = "\n";
+                    }
+                }
+
+                if(char != "" && (str.length + char.length < _maxChars || _maxChars < 1))
+                {
+                    str = str.substr(0,cursorPos) + char + str.substr(cursorPos);
+                    cursorPos += char.length;
+                }
                 }
                 else
                 {
@@ -612,6 +644,7 @@ package red.game.witcher3.menus.modmenu
                     startCaretAnimation();
                 }
                 text = str;
+                textField.text = text;
                 arabicConvert();
                 doPlaceholderLogic();
                 updateCaretPosition();

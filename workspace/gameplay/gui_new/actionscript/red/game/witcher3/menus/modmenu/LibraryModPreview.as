@@ -51,6 +51,7 @@ package red.game.witcher3.menus.modmenu
 		public var i_index				: 	int;
 		public var i_index_max			:	int;
 		public var bEnabled				: 	Boolean;
+		public var modid				:	String;
 
 		public var isFirstItem			:	Boolean;
 		public var isLastItem			:	Boolean;
@@ -128,6 +129,7 @@ package red.game.witcher3.menus.modmenu
 
 				if(data.modid)
 				{
+					modid = data.modid;
 					//trace("GFX - data.modid",data.modid);
 					var obj : MovieClip = this as MovieClip;
 					while(obj && obj.parent)

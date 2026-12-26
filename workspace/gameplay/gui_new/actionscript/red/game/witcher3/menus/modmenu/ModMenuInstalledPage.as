@@ -116,6 +116,8 @@ package red.game.witcher3.menus.modmenu
 			dispatchEvent( new GameEvent( GameEvent.REGISTER, 'panel.mod.installed.select.mod.by.modid', [onSelectModByModid] ) );
 			dispatchEvent( new GameEvent( GameEvent.REGISTER, 'panel.mod.filters.radio.clicked', [onRadioPressed] ) );
 			dispatchEvent( new GameEvent( GameEvent.REGISTER, 'panel.mod.filters.updated', [onFiltersUpdated] ) );
+			dispatchEvent( new GameEvent( GameEvent.REGISTER, 'mods.installed.default.search', [onInstalledDefaultSearch] ) );
+			
 
 			if (mcScrollbar)
 			{
@@ -188,6 +190,13 @@ package red.game.witcher3.menus.modmenu
 							
 				inpSearchInput.addEventListener(MouseEvent.CLICK, onModuleMouseClick, false, -100);
 				inpSearchInput.addEventListener(W3TextInputEvent.TEXT_CHANGED, sendSearchDataToWS, false, 0);
+			}
+
+			var mcText : TextField = mcNoMods.getChildByName("mcText") as TextField
+			if(mcText)
+			{
+				mcText.text = "[[panel_no_mods_installed]]";
+				mcText.text = CommonUtils.toUpperCaseSafe(mcText.text);
 			}
 		}
 
@@ -331,6 +340,48 @@ package red.game.witcher3.menus.modmenu
 			mcModDetails.setData(data);
 		}
 
+		protected function isModBeingDeleted(modList:Array):Boolean
+		{
+			return modList.length < mcLibModList.dataProvider.length;
+		}
+
+		protected function tryReplaceSelectedMod(modList:Array):void
+		{
+			var i : int;
+
+			//checking if it is actually removed
+			var deleted : Boolean = true;
+			for(i = 0; i < modList.length; i++)
+			{
+				if(mcModDetails.lastUnsubscribedModid == modList[i].modid)
+				{
+					deleted = false;
+					break;
+				}
+			}
+
+			if(deleted)
+			{
+				var index : int = -1;
+
+				for(i = 0; i < mcLibModList.dataProvider.length; i++)
+				{
+					if(mcLibModList.dataProvider[i].modid == mcModDetails.lastUnsubscribedModid)
+					{
+						index = i;
+						break;
+					}
+				}
+
+				if(index > modList.length - 1)
+				{
+					index = modList.length - 1;
+				}
+
+				onSelectModById({id: index});
+			}
+		}
+
 		protected function updateData(modList:Array)
 		{
 			//trace("ModMenuInstalledPage - UPDATEDATA");
@@ -342,15 +393,13 @@ package red.game.witcher3.menus.modmenu
 			}
 
 			mcNoMods.visible = modList.length == 0;
-			var mcText : TextField = mcNoMods.getChildByName("mcText") as TextField
-			if(mcText)
-			{
-				mcText.text = "[[panel_no_mods_installed]]";
-				mcText.text = CommonUtils.toUpperCaseSafe(mcText.text);
-			}
 			if(renderers.length > 0)
 			{
 				mcScrollbar.visible = true;
+
+				if(isModBeingDeleted(modList))
+					tryReplaceSelectedMod(modList);
+
 				mcLibModList.dataProvider = new DataProvider(modList);
 				mcLibModList.validateNow();
 			}
@@ -358,14 +407,36 @@ package red.game.witcher3.menus.modmenu
 			{
 				mcScrollbar.visible = false;
 			}
+
+			if(modList.length == 0)
+			{
+				onDeselectDetails(0);
+				return;
+			}
+
+			var detailModFound : Boolean = false;
 			for(var i : int = 0; i < modList.length; i++)
 			{
 				if(mcModDetails.m_modid == modList[i].modid)
+				{
+					detailModFound = true;
 					mcModDetails.setData(modList[i]);
+				}
+			}
+
+			if(!detailModFound)
+			{
+				var newIdx = mcLibModList.selectedIndex;
+				if(newIdx > modList.length - 1)
+					newIdx = modList.length - 1;
+
+				mcModDetails.setData(modList[newIdx]);
 			}
 
 			if(!isAnyModSelected() && modList.length > 0)
+			{
 				onSelectModById({id:0});
+			}
 
 		}
 
@@ -382,7 +453,6 @@ package red.game.witcher3.menus.modmenu
 			else if(modList.length == 0)
 			{
 				onDeselectDetails(0);
-				mcModDetails.setVisible(false);
 			}
 
 			renderers = new Vector.<IListItemRenderer>();
@@ -1077,6 +1147,18 @@ package red.game.witcher3.menus.modmenu
 			return false;
 		}
 
+		private function getSelectedMod():LibraryModPreview
+		{
+			for(var i : int = 0; i < renderers.length; i++)
+			{
+				var libModPreview : LibraryModPreview = renderers[i] as LibraryModPreview;
+
+				if(libModPreview && libModPreview.bSelected)
+					return libModPreview;
+			}
+			return null;
+		}
+
 		private function onSelectModById(data:Object):void
 		{
 			var id:int = data.id;
@@ -1392,6 +1474,16 @@ package red.game.witcher3.menus.modmenu
 				{
 					(mcLibModList.getRenderers()[i] as LibraryModPreview).isOrderFocusAllowed = !isAnyFilterApplied && currentSortingType == 1;
 				}
+			}
+		}
+
+		public function onInstalledDefaultSearch(isDefault:Boolean)
+		{
+			var mcText : TextField = mcNoMods.getChildByName("mcText") as TextField
+			if(mcText)
+			{
+				mcText.text = isDefault ? "[[panel_no_mods_installed]]" : "[[panel_no_mods_result]]";
+				mcText.text = CommonUtils.toUpperCaseSafe(mcText.text);
 			}
 		}
 

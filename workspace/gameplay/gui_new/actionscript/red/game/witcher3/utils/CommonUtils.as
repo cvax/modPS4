@@ -1,6 +1,7 @@
 ﻿package red.game.witcher3.utils
 {
 	import flash.display.DisplayObject;
+	import flash.display.DisplayObjectContainer;
 	import flash.display.Graphics;
 	import flash.display.MovieClip;
 	import flash.display.SpreadMethod;
@@ -164,6 +165,19 @@
 		{
 			var err:Error = new Error();
 			trace(tracePrefix, err.getStackTrace());
+		}
+
+		public static function traceChildrenBounds(mc:DisplayObjectContainer, tracePrefix : String = ""):void
+		{
+			for(var i : int = 0; i < mc.numChildren; i++)
+			{
+				var child : DisplayObject = mc.getChildAt(i);
+
+				var bounds : Rectangle = child.getBounds(mc);
+
+				trace(tracePrefix, "[", i, "/", child.name, "]", "| x:", bounds.x, "y:", bounds.y,
+				"| width:", bounds.width, "height:", bounds.height, "| right:", bounds.right, "| bottom:", bounds.bottom);
+			}
 		}
 
 		public static function convertKeyCodeToFrame(keyCode:uint):uint

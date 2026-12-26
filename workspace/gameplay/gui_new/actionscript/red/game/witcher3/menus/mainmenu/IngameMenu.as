@@ -20,6 +20,7 @@ package red.game.witcher3.menus.mainmenu
 	import flash.events.TransformGestureEvent;
 	import flash.events.GestureEvent;
 	import flash.events.TimerEvent;
+	import flash.geom.Rectangle;
 	import flash.text.TextField;
 	import flash.text.TextFormat;
 	import flash.text.TextFormatAlign;
@@ -64,6 +65,8 @@ package red.game.witcher3.menus.mainmenu
 	import scaleform.clik.controls.ListItemRenderer;
 	import scaleform.clik.interfaces.IListItemRenderer;
 	import scaleform.gfx.MouseEventEx;
+
+	import red.game.witcher3.events.ControllerChangeEvent;
 
 	public class IngameMenu extends CoreMenu
 	{
@@ -120,6 +123,7 @@ package red.game.witcher3.menus.mainmenu
 		private static const ACTION_X	   			: uint = 4;
 		private static const ACTION_APPLY_PRESET	: uint = 5;
 		private static const ACTION_DOWNLOAD		: uint = 66;
+		private static const ACTION_TOGGLE_HIDE 	: uint = 67; //super funny
 		
 		public static const CST_CLOUD    = 30;
 		
@@ -142,7 +146,6 @@ package red.game.witcher3.menus.mainmenu
 		public var mcCustomDialogGOTY_NGE : MovieClip;
 		public var mcCustomDialogGalaxySignIn : MovieClip;
 		public var mcCustomDialogMod : MovieClip;
-		public var mcCustomDialogMarketing : CheckboxListPopup;
 		public var mcCustomDialogLicenseAgreement : W3LicenseAgreementPopup;
 		public var mcCustomDialogReminder : MovieClip;
 		public var mcTermsOfUseDialog : MovieClip;
@@ -182,6 +185,7 @@ package red.game.witcher3.menus.mainmenu
 		public var rootData : Array;
 		
 		private var _isMainMenu : Boolean = false;
+		private var _isMenuHidden : Boolean = false;
 		private var _ignoreInput : Boolean = false;
 		public var _hardwareCursorOn : Boolean = false;
 		public var _telemetryConsent : Boolean = false;
@@ -235,6 +239,15 @@ package red.game.witcher3.menus.mainmenu
 			{
 				mcCloseBtn.visible = _inPanel;
 			}
+
+			if(value)
+			{
+				mcInputFeedbackModule.removeButton(ACTION_TOGGLE_HIDE, true);
+			}
+			else if (!_isMainMenu)
+			{
+				mcInputFeedbackModule.appendButton(ACTION_TOGGLE_HIDE, NavigationCode.GAMEPAD_X, KeyCode.X, "[[panel_button_toggle_hide_menu]]", true);
+			}
 		}
 		
 		public function get inPanel():Boolean { return _inPanel; }
@@ -254,12 +267,13 @@ package red.game.witcher3.menus.mainmenu
 			mcInputBackground = mcInputFeedbackModule["mcInputBackground"] as MovieClip;
 			
 			stage.addEventListener( MouseEvent.CLICK, onStageClicked, false, 1, true );
+			stage.addEventListener( GestureEventEx.GESTURE_TAP, onStageTapped, false, 1, true );
 			stage.addEventListener( GestureEvent.GESTURE_TWO_FINGER_TAP, handleGestureTwoFingerTap, false, 0, true );
 			
 			mcBlackBackground.visibilityChangeCallback = onBackgroundVisibilityChanged;
 		}
 	
-		public function handleGestureTwoFingerTap( event : GestureEvent ) : void 
+		private function handleGestureTwoFingerTap( event : GestureEvent ) : void 
 		{
 			if ( handleNavigateBack() )
 			{
@@ -343,11 +357,6 @@ package red.game.witcher3.menus.mainmenu
 			{
 				mcCustomDialogMod.visible = false;
 			}
-			if (mcCustomDialogMarketing)
-			{
-				mcCustomDialogMarketing.visible = false;
-			}
-
 			if(mcCustomDialogLicenseAgreement)
 			{
 				mcCustomDialogLicenseAgreement.visible = false;
@@ -497,7 +506,6 @@ package red.game.witcher3.menus.mainmenu
 			
 			dispatchEvent( new GameEvent( GameEvent.REGISTER, "ingamemenu.bigMessage4", [prepareBigMessageGalaxySignIn] ) );
 			dispatchEvent( new GameEvent( GameEvent.REGISTER, "ingamemenu.bigMessageMod", [prepareBigMessageMod] ) );
-			dispatchEvent( new GameEvent( GameEvent.REGISTER, "ingamemenu.MarketingWindow", [setMarketingWindow] ) );
 			dispatchEvent( new GameEvent( GameEvent.REGISTER, "ingamemenu.LicenseAgreementWindow", [setLicenseAgreementWindow] ) );
 			dispatchEvent( new GameEvent( GameEvent.REGISTER, "ingamemenu.ReminderWindow", [setRedReminderWindow] ) );
 			
@@ -511,12 +519,17 @@ package red.game.witcher3.menus.mainmenu
 			dispatchEvent (new GameEvent (GameEvent.REGISTER, "ingamemenu.myrewardspanel", [showMyRewardsPanel]));
 
 			dispatchEvent( new GameEvent( GameEvent.CALL, "OnConfigUI" ) );
+
+			mcInputFeedbackModule.addEventListener("populateData", onInputFeedbackButtonChange, false, 0, true);
 			
 			mcInputFeedbackModule.appendButton(ACTION_USE, NavigationCode.GAMEPAD_A, KeyCode.E, "[[panel_button_common_select]]", false);
 			mcInputFeedbackModule.appendButton(ACTION_SCROLL, NavigationCode.GAMEPAD_L3, -1, "[[panel_button_common_navigation]]", true);
 			
 			dispatchEvent( new GameEvent( GameEvent.REGISTER, "ingamemenu.switchPopUp", [prepareSwtichPopUp] ) );
 			dispatchEvent( new GameEvent( GameEvent.REGISTER, 'panel.switch.setup', [callSwitchFeatureFillData]));
+
+
+			InputManager.getInstance().addEventListener(ControllerChangeEvent.CONTROLLER_CHANGE, handleControllerChanged, false, 0, true);
 		}
 
 		public function callSwitchFeatureFillData(nameList:Array):void 
@@ -608,8 +621,6 @@ package red.game.witcher3.menus.mainmenu
 					return getChildByName ("mcCustomDialogGalaxySignIn") as MovieClip;
 				case 5: 
 					return getChildByName ("mcCustomDialogMod") as MovieClip;	
-				case 6:
-					return getChildByName("mcCustomDialogMarketing") as MovieClip;	
 				case 7:
 					return getChildByName("mcCustomDialogLicenseAgreement") as MovieClip;
 				case 8:
@@ -967,27 +978,6 @@ package red.game.witcher3.menus.mainmenu
 		protected function handleTfUrl()
 		{
 			dispatchEvent( new GameEvent( GameEvent.CALL, "OnVisitSignInPage" ) );
-		}
-		
-		public function setMarketingWindow(data:Object):Boolean
-		{
-			if ( !data )
-			{
-				return false;
-			}
-			var customDialog : MovieClip = getCustomDialogByIndex( 6 );
-			if ( !customDialog )
-			{
-				return false;
-			}
-			var marketingWindow : CheckboxListPopup = customDialog as CheckboxListPopup;
-			if(marketingWindow)
-			{
-				marketingWindow.data = data;
-			}
-			addToPopupQueue(customDialog);
-			
-			return true;
 		}
 
 		public function setLicenseAgreementWindow(data:Object):Boolean
@@ -1708,7 +1698,6 @@ package red.game.witcher3.menus.mainmenu
 				 ( mcCustomDialogGOTY != null && mcCustomDialogGOTY.visible ) ||
 				 ( mcCustomDialogGalaxySignIn != null && mcCustomDialogGalaxySignIn.visible) ||
 				 ( mcCustomDialogMod != null && mcCustomDialogMod.visible ) ||
-				 ( mcCustomDialogMarketing != null && mcCustomDialogMarketing.visible) ||
 				 ( mcCustomDialogLicenseAgreement != null && mcCustomDialogLicenseAgreement.visible ) ||
 				 ( mcCustomDialogReminder != null && mcCustomDialogReminder.visible) )
 			{
@@ -1749,38 +1738,26 @@ package red.game.witcher3.menus.mainmenu
 		
 		override protected function handleInputNavigate(event:InputEvent):void
 		{
-			if (!visible || _ignoreInput )
-			{
-				event.handled = true;
-				return;
-			}
-			
 			var details:InputDetails = event.details;
             var keyUp:Boolean = (details.value == InputValue.KEY_UP);
 			var keyDown:Boolean = (details.value == InputValue.KEY_DOWN);
 			var isSwitchPlatform : Boolean = InputManager.getInstance().isSwitchPlatform();
-			var isSwitch2Mouser : Boolean = InputManager.getInstance().gamepadType == EInputDeviceType.IDT_Switch2_Mouser;
 
-			if(switchFeaturesPopUp != null && switchFeaturesPopUp.isSwitchFeaturesPopUpOpen)
+			if (!visible || _ignoreInput )
 			{
-				if(keyUp && ((details.code == KeyCode.RIGHT) || (!isSwitch2Mouser && details.navEquivalent == NavigationCode.GAMEPAD_R1)))
+				if(!_isMainMenu && _isMenuHidden && !inPanel && keyUp)
 				{
-					switchFeaturesPopUp.openNextSwitchFeatureTab();
-					event.handled = true;
-					return;
+					visible = true;
+					_isMenuHidden = false;
 				}
-				else if(keyUp && ((details.code == KeyCode.LEFT) || (!isSwitch2Mouser && details.navEquivalent == NavigationCode.GAMEPAD_L1)))
-				{
-					switchFeaturesPopUp.openPreviousSwitchFeatureTab();
-					event.handled = true;
-					return;
-				}
-				else if(keyUp && (details.code == KeyCode.ESCAPE || details.navEquivalent == NavigationCode.GAMEPAD_B))
-				{
-					switchFeaturesPopUp.closeSwitchFeaturePopUpMenu();
-					event.handled = true;
-					return;
-				}
+				event.handled = true;
+				return;
+			}
+
+			if( switchFeaturesPopUp != null && switchFeaturesPopUp.isOpen() )
+			{
+				switchFeaturesPopUp.handleInputNavigate( event );
+				event.handled = true;
 				return;
 			}
 
@@ -1861,31 +1838,6 @@ package red.game.witcher3.menus.mainmenu
 					details.code == KeyCode.T))
 				{
 					setTermsOfUseWindow(null);
-				}
-				event.handled = true;
-				return;
-			}
-
-						
-			if (mcCustomDialogMarketing != null && mcCustomDialogMarketing.visible)
-			{
-				if (keyUp &&
-					(details.navEquivalent == NavigationCode.GAMEPAD_B ||
-					 details.code == KeyCode.ENTER ||
-					 details.code == KeyCode.ESCAPE ||
-					 details.navEquivalent == NavigationCode.GAMEPAD_A ||
-					 details.code == KeyCode.F ||
-					(isSwitchPlatform && details.navEquivalent == NavigationCode.GAMEPAD_X) ||	// X on switch
-					(!isSwitchPlatform && details.navEquivalent == NavigationCode.GAMEPAD_Y)))	// Y on other platforms
-				{
-					if(details.code != KeyCode.SPACE || details.navEquivalent != NavigationCode.GAMEPAD_A) 
-					{
-						//#LT Note: event dispatching is handled internally in the BasePopup, and then the recommended action is taken in WS
-						//#LT that is not true, it may happen that the event dispatching is not handled, so triggering it twice
-						dispatchEvent( new GameEvent( GameEvent.CALL, 'OnInputHandled', [details.navEquivalent, (uint)(details.code), 0] ) ); //actionId is not properly readable from here, but should not matter either
-						mcCustomDialogMarketing.visible = false;
-						showNextPopup();
-					}
 				}
 				event.handled = true;
 				return;
@@ -1988,6 +1940,15 @@ package red.game.witcher3.menus.mainmenu
 						activateMenuListItem();
 					}
 				}
+				else if (details.code == KeyCode.X)
+				{
+					if (!_isMainMenu && !inPanel)
+					{
+						event.handled = true;
+						visible = false;
+						_isMenuHidden = true;
+					}
+				}
 				else
 				{
 					switch(details.navEquivalent)
@@ -1997,6 +1958,17 @@ package red.game.witcher3.menus.mainmenu
 							{
 								event.handled = true;
 								activateMenuListItem();
+							}
+						break;
+						case NavigationCode.GAMEPAD_X :
+						case NavigationCode.GAMEPAD_Y :
+							if (!_isMainMenu && !inPanel &&
+							(isSwitchPlatform && details.navEquivalent == NavigationCode.GAMEPAD_Y ||		// Y on switch
+							!isSwitchPlatform && details.navEquivalent == NavigationCode.GAMEPAD_X))		// X on other platforms
+							{
+								event.handled = true;
+								visible = false;
+								_isMenuHidden = true;
 							}
 						break;
 						case NavigationCode.GAMEPAD_B :
@@ -2023,7 +1995,7 @@ package red.game.witcher3.menus.mainmenu
 					}
 				}
 			}
-			
+
 			if (!inPanel)
 			{
 				if ( mcAccountButtonPanel && mcAccountButtonPanel.visible && mcAccountButtonPanel.handleInputNavigate( event ) )
@@ -2264,10 +2236,27 @@ package red.game.witcher3.menus.mainmenu
 				menuListModule.titleText = l_data.listTitle;
 			}
 		}
+
+		protected function onStageTapped(event:GestureEventEx):void
+		{
+			if(!_isMainMenu && _isMenuHidden && !inPanel)
+			{
+				_isMenuHidden = false;
+				visible = true;
+			}
+		}
 		
 		protected function onStageClicked(event:MouseEvent):void
 		{
 			var superMouseEvent:MouseEventEx = event as MouseEventEx;
+
+			if(!_isMainMenu && _isMenuHidden && !inPanel)
+			{
+				_isMenuHidden = false;
+				visible = true;
+			}
+
+
 			if (superMouseEvent.buttonIdx == MouseEventEx.RIGHT_BUTTON)
 			{
 				if (!_isMainMenu && (previousContainers.length == 0 || _panelMode))
@@ -2327,7 +2316,6 @@ package red.game.witcher3.menus.mainmenu
 			if (mcInstalledDLCModule) { mcInstalledDLCModule.hide(); }
 			if (mcHelpModule) { mcHelpModule.hide(); }
 			if (mcUIRescaleModule) { mcUIRescaleModule.hide(); }
-			//if (switchFeaturesPopUp) { switchFeaturesPopUp.closeSwitchFeaturePopUpMenu(); }
 			
 			SetCloudSaveVisibility(false);
 			
@@ -2481,6 +2469,7 @@ package red.game.witcher3.menus.mainmenu
 			if (!_isMainMenu)
 			{
 				mcInputFeedbackModule.appendButton(ACTION_CLOSE, NavigationCode.GAMEPAD_B, -1, "[[panel_button_common_exit]]", true);
+				mcInputFeedbackModule.appendButton(ACTION_TOGGLE_HIDE, NavigationCode.GAMEPAD_X, KeyCode.X, "[[panel_button_toggle_hide_menu]]", true);
 			}
 			else
 			{
@@ -2489,6 +2478,7 @@ package red.game.witcher3.menus.mainmenu
 					mcInputFeedbackModule.appendButton(ACTION_Y, NavigationCode.GAMEPAD_Y, -1, "[[panel_button_common_choose_profile]]", true);
 				}
 				mcInputFeedbackModule.removeButton(ACTION_CLOSE);
+				mcInputFeedbackModule.removeButton(ACTION_TOGGLE_HIDE);
 			}
 		}
 
@@ -3055,6 +3045,34 @@ package red.game.witcher3.menus.mainmenu
 		{
 			trace( "IngameMenu::showTelemetryDataRequestPopup : ", url );
 			mcOptionListModule.showTelemetryDataRequestPopup( qrBufferId, description, url );
+		}
+
+		override protected function handleControllerChanged(event:ControllerChangeEvent):void
+		{
+			var isSwitchPlatform : Boolean = InputManager.getInstance().isSwitchPlatform();
+
+			mcInputFeedbackModule.removeButton(ACTION_TOGGLE_HIDE, true);
+
+			if(!_isMainMenu && !_inPanel)
+			{
+				mcInputFeedbackModule.appendButton(ACTION_TOGGLE_HIDE, isSwitchPlatform ? NavigationCode.GAMEPAD_Y : NavigationCode.GAMEPAD_X, KeyCode.X, "[[panel_button_toggle_hide_menu]]", true);
+			}
+
+			super.handleControllerChanged(event);
+		}
+
+		protected function onInputFeedbackButtonChange(event:Event):void
+		{
+			mcInputFeedbackModule.forceUpdateBackgroundVisibility();
+
+			mcInputFeedbackModule.mcInputBackground.width += 10; //right side margin
+
+			var accBounds : Rectangle = mcAccountButtonPanel.getBounds(stage);
+			var bgBounds : Rectangle = mcInputFeedbackModule.mcInputBackground.getBounds(stage);
+
+			var dx : Number = accBounds.right - bgBounds.right;
+
+			mcInputFeedbackModule.x += dx;
 		}
 	}
 }
